@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to this project are documented in this file.
+Release notes are published on [GitHub Releases](https://github.com/valkey-io/valkey-glide-ruby/releases), drafted from PR titles. This file is no longer updated and is kept for history.
 
 GLIDE Ruby follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 

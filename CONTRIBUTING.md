@@ -22,11 +22,9 @@ will be rejected and asked for a resubmit.
 
 All commits require a DCO signoff and are cryptographically signed: `git commit -S -s -m "message"`. You should follow the Conventional Commits format: <type>(<scope>): <description>.
 
-## Changelog
+## Pull Request Titles and Release Notes
 
-Our `CHANGELOG.md` follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/).
-
-When adding a changelog entry, start with a verb and describe the change concisely.
+Release notes are drafted from PR titles, so the PR title uses the same format with a lowercase type. `CHANGELOG.md` is no longer updated. See [PR titles and release notes](https://github.com/valkey-io/valkey-glide/blob/main/SUBMITTING_PRS.md#pr-titles-and-release-notes) for which types are listed and how to title backports.
 
 ## API documentation
 

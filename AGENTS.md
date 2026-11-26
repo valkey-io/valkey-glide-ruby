@@ -73,7 +73,6 @@ When working on a feature, read these paths first:
 - [ ] No secrets or generated junk committed
 - [ ] DCO signoff: `git log --format="%B" -n 1 | grep "Signed-off-by"`
 - [ ] Conventional commit format used for commits and the PR title
-- [ ] `CHANGELOG.md` updated for user-facing changes
 - [ ] PR body follows `.github/pull_request_template.md` (all sections filled, checklist completed)
 - [ ] Native lib rebuilt and copied if FFI/protobuf changed upstream
 
@@ -201,7 +200,7 @@ git config --global format.signOff true
 
 **Scopes:** `ruby`, or command family name when appropriate.
 
-The PR title uses the same format with a lowercase type; it is checked and becomes the release notes entry. A backport keeps the original PR's type, e.g. `fix(ruby): ... (backport #123)`; porting already-released fixes to `main` is `chore:`.
+The PR title uses the same format with a lowercase type; it is checked and becomes the release notes entry. Do not update CHANGELOG.md; it is no longer maintained. See [PR titles and release notes](https://github.com/valkey-io/valkey-glide/blob/main/SUBMITTING_PRS.md#pr-titles-and-release-notes) for which types are listed and how to title backports.
 
 ### Pull Requests REQUIRED
 
@@ -210,20 +209,6 @@ file first and fill in every section it defines and complete
 its Checklist honestly. Do not substitute a free-form description; `gh pr create`
 with a custom `--body` bypasses the template, so reproduce the template structure
 in the body you pass.
-
-### Changelog REQUIRED
-
-Follow the [changelog guidelines](./CONTRIBUTING.md#changelog).
-
-General guidelines are:
-
-- For each PR, add every user-facing change to the appropriate changelog section.
-- Start each item with a verb.
-- For new APIs, use `Added support for <API>`. Do not restate what each method does; the names and docs already say it.
-- Future plans and internal refactors do not belong in the entry.
-- Each change should be a concise one-sentence description of the change.
-- Each change must be followed by a link to its PR.
-- Do not retroactively change other changelog entries unless explicitly told to.
 
 ### Code Quality Requirements
 

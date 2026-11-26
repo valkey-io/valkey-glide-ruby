@@ -4,6 +4,9 @@ Thanks for contributing to Valkey GLIDE!
 Please make sure you are aware of our contributing guidelines [available
 here](https://github.com/valkey-io/valkey-glide-ruby/blob/main/CONTRIBUTING.md)
 
+The PR title becomes the release notes entry: use `type(scope): description`
+with a lowercase type.
+
 -->
 
 ### Summary
@@ -51,9 +54,6 @@ Before submitting the PR make sure the following are checked:
 
 - [ ] This Pull Request is related to an issue.
 - [ ] Commit message describe your changes
-- [ ] PR title follows `type(scope): description` with a lowercase type; it becomes the release notes entry.
-- [ ] Commits are signed off (`git commit -s`) per the DCO.
 - [ ] Tests are added or updated.
-- [ ] CHANGELOG.md and documentation files are updated.
-- [ ] Linters have been run (`bundle exec rubocop`) and pass.
+- [ ] Documentation files are updated.
 - [ ] Destination branch is correct - main.
