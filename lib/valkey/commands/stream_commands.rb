@@ -236,7 +236,7 @@ class Valkey
       #
       # @see https://valkey.io/commands/xtrim/
       def xtrim(key, maxlen, strategy: "MAXLEN", approximate: false, limit: nil)
-        # TODO #457: Remove this check and let the server reject it.
+        # TODO: Remove this check and let the server reject it (#457).
         raise ArgumentError, "limit: requires approximate: true" if limit && !approximate
 
         args = [key, strategy]

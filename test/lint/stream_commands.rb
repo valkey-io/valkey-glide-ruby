@@ -152,7 +152,7 @@ module Lint
       r.del "mystream"
     end
 
-    # TODO #457: Remove with the `xtrim` limit check.
+    # TODO: Remove with the `xtrim` limit check (#457).
     def test_xtrim_limit_requires_approximate
       assert_raises(ArgumentError) { r.xtrim("mystream", 3, limit: 10) }
     end
