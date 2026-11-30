@@ -85,7 +85,9 @@ In general, command unit tests should cover test cases for each argument:
 
 In addition, command unit tests should also verify that:
 
-- Errors raised by glide-core or the server are propagated to the caller.
+- Expected errors are raised by the command for validation that cannot be performed by glide-core or Valkey (e.g.
+  `ArgumentError` when `xgroup` gets an unknown subcommand).
+- Errors from `send_command` are raised unchanged to the caller. This should _not_ test any specific validation performed by glide-core or Valkey.
 - If several options are specified, they are sent in the correct order, even if they are passed in a different order.
 
 Structure:
