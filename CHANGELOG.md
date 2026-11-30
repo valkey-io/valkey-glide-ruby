@@ -8,6 +8,7 @@ GLIDE Ruby follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Added support for the `search_coordinator` connection option to route cluster `FT.SEARCH`, `FT.AGGREGATE` and `FT.PROFILE` to a random shard. ([#PR](https://github.com/valkey-io/valkey-glide-ruby/pull/PR))
 - Added support for `hsetex(key, *attrs, ...)` with multiple fields and the `fnx:`, `fxx:`, `ex:`, `px:`, `exat:`, `pxat:`, and `keepttl:` options matching redis-rb, and the `nx:` and `xx:` key conditions with Valkey 9.1 or later. ([#447](https://github.com/valkey-io/valkey-glide-ruby/pull/447))
 - Added support for SET IFNE with Valkey 9.2 or later. ([#440](https://github.com/valkey-io/valkey-glide-ruby/pull/440))
 - Added support for SET IFEQ with Valkey 8.1 or later. ([#449](https://github.com/valkey-io/valkey-glide-ruby/pull/449))
