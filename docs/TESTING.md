@@ -53,7 +53,7 @@ end
 - Tests should not cover Core or server behavior.
 - Mocking and stubbing are allowed but should remain simple. If a test requires extensive mocking, consider skipping it and flagging the gap for human review.
 
-#### [Command Unit Tests](/test/unit/commands/string_commands_test.rb)
+#### [Command Unit Tests](/test/unit/commands)
 
 > [!NOTE]
 > These guidelines are a work in progress.
