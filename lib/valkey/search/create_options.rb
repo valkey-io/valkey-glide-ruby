@@ -29,17 +29,13 @@ class Valkey
       #   definition. FT.INFO only reports this back under
       #   `index_definition`'s `score_field` key when `search.emulate-release`
       #   is at least 1.3.0 — below that level the pair is omitted entirely.
-      # @param [Boolean] no_highlight - emit NOHL. valkey-search does not
-      #   support highlighting at all, so this is a genuine no-op on this
-      #   engine (the token is accepted but not even stored for FT.INFO to
-      #   report). Included for wire compatibility with RediSearch clients.
       #
       # @raise [ArgumentError] if filter is an empty String, or stopwords
       #   and no_stopwords are both set
       def initialize(on: nil, prefixes: nil, score: nil, language: nil,
                      skip_initial_scan: false, min_stem_size: nil,
                      stopwords: nil, no_stopwords: false, filter: nil,
-                     score_field: nil, no_highlight: false)
+                     score_field: nil)
         raise ArgumentError, "stopwords and no_stopwords are mutually exclusive" if !stopwords.nil? && no_stopwords
         raise ArgumentError, "filter cannot be empty" if !filter.nil? && filter.empty?
 
@@ -53,7 +49,6 @@ class Valkey
         @no_stopwords = no_stopwords
         @filter = filter
         @score_field = score_field
-        @no_highlight = no_highlight
       end
 
       # @return [Array] FT.CREATE option tokens (before SCHEMA)
@@ -69,7 +64,6 @@ class Valkey
         args << "NOSTOPWORDS" if @no_stopwords
         args.push("FILTER", @filter) unless @filter.nil?
         args.push("SCORE_FIELD", @score_field) unless @score_field.nil?
-        args << "NOHL" if @no_highlight
         args
       end
 

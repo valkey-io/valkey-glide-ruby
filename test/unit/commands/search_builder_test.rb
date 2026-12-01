@@ -167,14 +167,9 @@ class TestSearchBuilder < Minitest::Test
     assert_equal %w[SCORE_FIELD popularity], opts.to_args
   end
 
-  def test_create_options_no_highlight
-    opts = Valkey::Search::CreateOptions.new(no_highlight: true)
-    assert_equal ["NOHL"], opts.to_args
-  end
-
-  def test_create_options_filter_score_field_no_highlight_order
-    opts = Valkey::Search::CreateOptions.new(filter: "@x>0", score_field: "pop", no_highlight: true)
-    assert_equal ["FILTER", "@x>0", "SCORE_FIELD", "pop", "NOHL"], opts.to_args
+  def test_create_options_filter_score_field_order
+    opts = Valkey::Search::CreateOptions.new(filter: "@x>0", score_field: "pop")
+    assert_equal ["FILTER", "@x>0", "SCORE_FIELD", "pop"], opts.to_args
   end
 
   # ---- ft_create dispatch ----

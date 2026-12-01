@@ -113,12 +113,6 @@ module FtCreateTests
     by_key = result.documents.to_h { |d| [d.key, d.score.to_f] }
     assert_operator by_key["#{@prefix}high"], :>, by_key["#{@prefix}low"]
   end
-
-  def test_create_no_highlight
-    skip_unless_search_1_3!
-    assert_equal "OK", @client.ft_create(@index, [Valkey::Search::TextField.new("title")],
-                                         on: :hash, prefixes: [@prefix], no_highlight: true)
-  end
 end
 
 class FtCreateStandaloneTest < Helper::SearchModuleStandaloneCase

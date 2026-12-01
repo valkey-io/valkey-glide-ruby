@@ -261,8 +261,7 @@ class Valkey
       # Fuses the two arms' results using a caller-supplied expression,
       # compiled against a context where each arm's score is reachable via
       # its own YIELD_SCORE_AS alias (if any) or the positional defaults
-      # `@__search_score` / `@__vector_score`. A valkey-search extension not
-      # present in RediSearch's FT.HYBRID.
+      # `@__search_score` / `@__vector_score`.
       #
       # @param expr [String] the fusion expression
       # @param window [Integer, nil] defaults, if unset, to the widest window
@@ -365,7 +364,6 @@ class Valkey
       #   default LIMIT of 10 rows when no {Limit} clause is given here.
       # @param with_cursor [WithCursor, nil] requests a paged reply
       # @param local_only [Boolean] restricts the query to the local shard.
-      #   A valkey-search extension not present in RediSearch's FT.HYBRID.
       #   LOCALONLY is accepted anywhere in the tail before PARAMS but
       #   rejected ("Unexpected argument `LOCALONLY`") once PARAMS has been
       #   parsed. `to_args` always emits it before `params` and `clauses`.

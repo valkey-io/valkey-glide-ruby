@@ -59,9 +59,8 @@ class Valkey
       # @param [Numeric, nil] weight - emit `WEIGHT <weight>`
       # @param [Boolean] unf - keeps the sorted value in its original
       #   (un-normalized) form, e.g. preserving case, instead of the
-      #   default lowercased/simplified sort value (valkey-search 1.3.0;
-      #   a documented no-op on this engine, included for RediSearch wire
-      #   compatibility). Requires `sortable: true`.
+      #   default lowercased/simplified sort value (valkey-search 1.3.0).
+      #   Requires `sortable: true`.
       #
       # @raise [ArgumentError] if unf is set without sortable
       def initialize(name, as: nil, sortable: false, no_stem: false, weight: nil, unf: false)
