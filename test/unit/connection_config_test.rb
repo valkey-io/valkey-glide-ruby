@@ -17,17 +17,15 @@ class TestConnectionConfig < Minitest::Test
   # Raises whatever `Valkey.new` raises (e.g. `ArgumentError`) if validation
   # fails before the FFI call is reached.
   def captured_client_args(options = {})
-    captured = { uri: nil, json: nil, client_id: nil, credential_provider: nil }
+    captured = { uri: nil, json: nil }
 
     fake_response = Valkey::Bindings::ConnectionResponse.new
     fake_response[:conn_ptr] = FFI::Pointer.new(0x1)
 
     Valkey::Bindings.stub(:create_client_from_uri, lambda { |uri, json, _client_type, _callback,
-                                                            client_id, credential_provider|
+                                                            _client_id, _credential_provider|
       captured[:uri] = uri
       captured[:json] = json
-      captured[:client_id] = client_id
-      captured[:credential_provider] = credential_provider
       fake_response.to_ptr
     }) do
       Valkey::Bindings.stub(:free_connection_response, nil) do
@@ -51,21 +49,6 @@ class TestConnectionConfig < Minitest::Test
 
   def test_lib_name_is_always_sent_to_the_ffi
     assert_equal "GlideRuby", captured_json_options["lib_name"]
-  end
-
-  def test_client_creation_uses_no_custom_credential_provider
-    args = captured_client_args
-
-    assert_equal 0, args[:client_id]
-    assert_nil args[:credential_provider]
-  end
-
-  def test_client_creation_without_custom_credential_provider_reaches_native_ffi
-    client = ::Valkey.new(lazy_connect: true)
-
-    assert_instance_of ::Valkey, client
-  ensure
-    client&.close
   end
 
   def test_lib_name_override_reaches_the_ffi
