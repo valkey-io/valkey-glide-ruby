@@ -30,7 +30,8 @@ class TestSslParams < Minitest::Test
     fake_response = Valkey::Bindings::ConnectionResponse.new
     fake_response[:conn_ptr] = FFI::Pointer.new(0x1)
 
-    Valkey::Bindings.stub(:create_client_from_uri, lambda { |_uri, payload, _client_type, _callback|
+    Valkey::Bindings.stub(:create_client_from_uri, lambda { |_uri, payload, _client_type, _callback,
+                                                            _client_id, _credential_provider|
       json = payload
       fake_response.to_ptr
     }) do
