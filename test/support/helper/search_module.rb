@@ -137,6 +137,26 @@ module Helper
       end
     end
 
+    def wait_until_cluster_online(timeout_secs: 30)
+      deadline = Time.now + timeout_secs
+      loop do
+        health = cluster_node_health
+        return if health.all?("online")
+        raise "cluster nodes not online within #{timeout_secs}s: #{health.tally}" if Time.now > deadline
+
+        sleep 0.2
+      end
+    end
+
+    def cluster_node_health
+      cluster_shards.map { |shard| shard[:primary] }.flat_map do |primary|
+        route = Valkey::Route.by_address(primary["ip"], primary["port"].to_i)
+        reply = @client.send_command(Valkey::RequestType::CUSTOM_COMMAND, %w[CLUSTER SHARDS], route: route)
+        reply.flat_map { |shard| Array(Valkey::Utils::Hashify.call(shard)["nodes"]) }
+             .map { |node| Valkey::Utils::Hashify.call(node)["health"] }
+      end
+    end
+
     def shard_for_key(shards, key)
       slot = @client.send_command(Valkey::RequestType::CUSTOM_COMMAND, ["CLUSTER", "KEYSLOT", key])
       shards.find { |shard| shard[:slot_ranges].any? { |lo, hi| slot.between?(lo, hi) } } ||

@@ -60,6 +60,9 @@ class FtCursorClusterTest < Helper::SearchModuleClusterCase
     (1..20).each { |i| @client.hset("#{@prefix}d#{i}", "n", i.to_s) }
     poll_until_indexed(@client, @index, 20)
 
+    # glide-core opens no connection to a replica a node still reports as "loading" (initial sync)
+    wait_until_cluster_online
+
     prefer_replica = Valkey.new(cluster_mode: true, nodes: Helper::ModuleClient.cluster_addresses,
                                 timeout: TIMEOUT, read_from: Valkey::ReadFrom::PREFER_REPLICA)
     begin
