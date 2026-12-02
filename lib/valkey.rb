@@ -288,6 +288,8 @@ class Valkey
 
     json_options["lazy_connect"] = options[:lazy_connect] if options.key?(:lazy_connect)
 
+    json_options["search_coordinator"] = options[:search_coordinator] if options.key?(:search_coordinator)
+
     json_options["periodic_checks"] = build_periodic_checks(options[:periodic_checks]) if options.key?(:periodic_checks)
 
     # TLS/SSL certificates
