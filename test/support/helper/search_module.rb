@@ -7,10 +7,10 @@ module Helper
     def search_module_setup(client)
       @capable = Helper::SearchCapability.probe_search_1_3_capability(client)
       @level = @capable ? Helper::SearchCapability.emulate_release_level(client) : nil
-      flunk_unless_search_1_3_ready! if strict_search_1_3?
       hashtag = SecureRandom.hex(6)
       @index = "{#{hashtag}}idx"
       @prefix = "{#{hashtag}}doc:"
+      flunk_unless_search_1_3_ready! if strict_search_1_3?
     end
 
     def search_module_teardown
