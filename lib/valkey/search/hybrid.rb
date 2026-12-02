@@ -15,10 +15,8 @@ class Valkey
       KNN = "KNN"
       K = "K"
       EF_RUNTIME = "EF_RUNTIME"
-      SHARD_K_RATIO = "SHARD_K_RATIO"
       FILTER = "FILTER"
       POLICY = "POLICY"
-      BATCH_SIZE = "BATCH_SIZE"
       COMBINE = "COMBINE"
       RRF = "RRF"
       LINEAR = "LINEAR"
@@ -38,7 +36,7 @@ class Valkey
     # the vector search. Only meaningful inside a *counted* VSIM FILTER block
     # — valkey-search's uncounted `FILTER <expr>` extension on VSIM (no
     # leading token count) cannot carry a policy at all; the server requires
-    # the counted form to accept POLICY/BATCH_SIZE.
+    # the counted form to accept POLICY.
     module HybridFilterPolicy
       ADHOC = "ADHOC"
       BATCHES = "BATCHES"
@@ -50,34 +48,26 @@ class Valkey
     # @example
     #   Valkey::Search::HybridVsimFilter.new("@title:hello")
     #   Valkey::Search::HybridVsimFilter.new("@title:hello",
-    #     policy: Valkey::Search::HybridFilterPolicy::BATCHES, batch_size: 50)
+    #     policy: Valkey::Search::HybridFilterPolicy::BATCHES)
     class HybridVsimFilter
-      attr_reader :expression, :policy, :batch_size
+      attr_reader :expression, :policy
 
       # @param expression [String] the filter expression
       # @param policy [String, nil] one of {HybridFilterPolicy}; forces the
       #   wire-level counted VSIM FILTER form (required for the server to
       #   recognize POLICY at all)
-      # @param batch_size [Integer, nil] requires `policy: HybridFilterPolicy::BATCHES`
-      # @raise [ArgumentError] if batch_size is set without policy BATCHES
-      def initialize(expression, policy: nil, batch_size: nil)
-        if !batch_size.nil? && policy != HybridFilterPolicy::BATCHES
-          raise ArgumentError, "batch_size requires policy: Valkey::Search::HybridFilterPolicy::BATCHES"
-        end
-
+      def initialize(expression, policy: nil)
         @expression = expression
         @policy = policy
-        @batch_size = batch_size
       end
 
       # @return [Array] the FILTER clause tokens — counted form when policy
-      #   or batch_size is set, or when the expression is an integer (the
+      #   is set, or when the expression is an integer (the
       #   server would otherwise read it as the argument count); the
       #   uncounted extension form otherwise
       def to_args
         sub_args = []
         sub_args.push(HybridKeywords::POLICY, @policy) unless @policy.nil?
-        sub_args.push(HybridKeywords::BATCH_SIZE, @batch_size) unless @batch_size.nil?
         return [HybridKeywords::FILTER, @expression] if sub_args.empty? && !integer_expression?
 
         [HybridKeywords::FILTER, 1 + sub_args.length, @expression, *sub_args]
@@ -145,25 +135,24 @@ class Valkey
     # @example
     #   Valkey::Search::HybridVsimArm.new("vec", query_vector_bytes, k: 10)
     class HybridVsimArm
-      attr_reader :field, :vector, :k, :ef_runtime, :shard_k_ratio, :yield_score_as, :filter
+      attr_reader :field, :vector, :k, :ef_runtime, :yield_score_as, :filter
 
       # @param field [String] the vector field's identifier, without the
       #   leading `@` (added automatically)
       # @param vector [String] the query vector as raw bytes, or an explicit
       #   `$name` reference String
       # @param k [Integer, nil] nearest neighbours to return. Omitting the
-      #   whole KNN block (k, ef_runtime and shard_k_ratio all nil) defaults
+      #   whole KNN block (k and ef_runtime both nil) defaults
       #   to 10 server-side.
       # @param ef_runtime [Integer, nil] HNSW search-time effort parameter.
       #   Only valid when the KNN block is written.
-      # @param shard_k_ratio [Float, nil] tunes per-shard fanout work
       # @param yield_score_as [String, nil] exposes this arm's score (vector
       #   distance) under the given column name
       # @param filter [HybridVsimFilter, nil] a pre-filter on the vector search
       # @raise [ArgumentError] if ef_runtime is set while filter.policy is
       #   HybridFilterPolicy::ADHOC (the server rejects that combination:
       #   "EF_RUNTIME is irrelevant for POLICY ADHOC")
-      def initialize(field, vector, k: nil, ef_runtime: nil, shard_k_ratio: nil, yield_score_as: nil, filter: nil)
+      def initialize(field, vector, k: nil, ef_runtime: nil, yield_score_as: nil, filter: nil)
         if !ef_runtime.nil? && !filter.nil? && filter.policy == HybridFilterPolicy::ADHOC
           raise ArgumentError,
                 "ef_runtime is not supported with filter.policy: HybridFilterPolicy::ADHOC " \
@@ -174,7 +163,6 @@ class Valkey
         @vector = vector
         @k = k
         @ef_runtime = ef_runtime
-        @shard_k_ratio = shard_k_ratio
         @yield_score_as = yield_score_as
         @filter = filter
       end
@@ -213,7 +201,6 @@ class Valkey
         knn_sub_args = []
         knn_sub_args.push(HybridKeywords::K, @k) unless @k.nil?
         knn_sub_args.push(HybridKeywords::EF_RUNTIME, @ef_runtime) unless @ef_runtime.nil?
-        knn_sub_args.push(HybridKeywords::SHARD_K_RATIO, @shard_k_ratio) unless @shard_k_ratio.nil?
         args.push(HybridKeywords::KNN, knn_sub_args.length, *knn_sub_args) unless knn_sub_args.empty?
         args.push(HybridKeywords::YIELD_SCORE_AS, @yield_score_as) unless @yield_score_as.nil?
         args.concat(@filter.to_args) unless @filter.nil?
