@@ -84,13 +84,10 @@ python3 valkey-glide/utils/cluster_manager.py --tls stop --prefix tls-standalone
 It needs Docker and `valkey-cli` on `PATH`. On macOS, enable host networking in Docker Desktop (Settings > Resources > Network > "Enable host networking"); without it the containers start but their ports are unreachable.
 
 ```bash
-utils/run-modules-ci-locally.sh                       # search.emulate-release 1.3.0
-EMULATE_RELEASE="" utils/run-modules-ci-locally.sh    # module's default release level
-IMAGE=valkey/valkey-bundle:9.1.3 SEARCH_MODULE_PATH="" EMULATE_RELEASE="" \
-  utils/run-modules-ci-locally.sh                     # Search 1.2.1
+utils/run-modules-ci-locally.sh
 ```
 
-Tests that need Search 1.3 skip on older modules. Set `REQUIRE_SEARCH_1_3=1` to make them fail instead, as CI does.
+The suite targets the same image as CI (`valkey/valkey-bundle:9.2.0`, Search 1.3 with `search.emulate-release` 1.3.0) and fails against an older Search module.
 
 ## RuboCop
 

@@ -4,7 +4,6 @@ require "test_helper"
 
 module FtAggregateTests
   def test_add_scores_sortable_by_score
-    skip_unless_search_1_3!
     @client.ft_create(@index, [Valkey::Search::TextField.new("title")], on: :hash, prefixes: [@prefix])
     @client.hset("#{@prefix}1", "title", "hello world")
     @client.hset("#{@prefix}2", "title", "hello there friend")
@@ -22,7 +21,6 @@ module FtAggregateTests
   end
 
   def test_aggregate_reducers_to_list_first_value_random_sample
-    skip_unless_search_1_3!
     @client.ft_create(
       @index,
       [Valkey::Search::TagField.new("category"), Valkey::Search::NumericField.new("price"),
@@ -68,7 +66,6 @@ module FtAggregateTests
   end
 
   def test_aggregate_vector_range
-    skip_unless_search_1_3!
     @client.ft_create(@index, [Valkey::Search::VectorField.flat("vec", dim: 2, metric: :l2)],
                       on: :hash, prefixes: [@prefix])
     points = [[0.0, 0.0], [1.0, 0.0], [3.0, 0.0]]
@@ -86,7 +83,6 @@ module FtAggregateTests
   end
 
   def test_aggregate_with_bicycles_data
-    skip_unless_search_1_3!
     legacy = legacy_level?
     @client.ft_create(
       @index,
@@ -113,7 +109,6 @@ module FtAggregateTests
   end
 
   def test_aggregate_with_movies_data
-    skip_unless_search_1_3!
     @client.ft_create(
       @index,
       [Valkey::Search::TextField.new("title"), Valkey::Search::TagField.new("genre"),
@@ -140,7 +135,6 @@ module FtAggregateTests
   end
 
   def test_aggregate_sortby_adjacent_limit_widens_retained_rows
-    skip_unless_search_1_3!
     legacy = legacy_level?
     @client.ft_create(@index, [Valkey::Search::NumericField.new("n", sortable: true)], on: :hash, prefixes: [@prefix])
     (1..20).each { |i| @client.hset("#{@prefix}d#{i}", "n", i.to_s) }
@@ -165,7 +159,6 @@ module FtAggregateTests
   end
 
   def test_aggregate_load_as
-    skip_unless_search_1_3!
     legacy = legacy_level?
     @client.ft_create(@index, [Valkey::Search::TextField.new("title"), Valkey::Search::NumericField.new("price")],
                       on: :hash, prefixes: [@prefix])

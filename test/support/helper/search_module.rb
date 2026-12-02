@@ -10,7 +10,7 @@ module Helper
       hashtag = SecureRandom.hex(6)
       @index = "{#{hashtag}}idx"
       @prefix = "{#{hashtag}}doc:"
-      flunk_unless_search_1_3_ready! if strict_search_1_3?
+      flunk_unless_search_1_3!
     end
 
     def search_module_teardown
@@ -21,23 +21,15 @@ module Helper
       @client&.close
     end
 
-    def strict_search_1_3?
-      !ENV["REQUIRE_SEARCH_1_3"].to_s.empty?
-    end
-
-    def flunk_unless_search_1_3_ready!
+    def flunk_unless_search_1_3!
       return if @capable && @level && Helper::Version.new(@level) >= Helper::Version.new("1.3.0")
 
-      flunk "REQUIRE_SEARCH_1_3 is set but the server is not running Search 1.3 " \
-            "(capable: #{@capable.inspect}, search.emulate-release: #{@level.inspect})"
-    end
-
-    def skip_unless_search_1_3!
-      skip "search module is pre-1.3 (search.emulate-release unavailable); 1.3 tests skip on this build" unless @capable
+      flunk "module tests require Search 1.3 with search.emulate-release >= 1.3.0 " \
+            "(capable: #{@capable.inspect}, search.emulate-release: #{@level.inspect}); " \
+            "start servers with utils/run-modules-ci-locally.sh"
     end
 
     def legacy_level?
-      skip_unless_search_1_3!
       @level.nil? || Helper::Version.new(@level) < Helper::Version.new("1.3.0")
     end
 
@@ -112,10 +104,7 @@ module Helper
     include SearchModule
 
     def setup
-      if Helper::ModuleClient.cluster_addresses.empty?
-        flunk "REQUIRE_SEARCH_1_3 is set but no cluster module endpoints are configured" if strict_search_1_3?
-        skip "no cluster module endpoints configured"
-      end
+      flunk "MODULES_CLUSTER_ENDPOINTS is not set" if Helper::ModuleClient.cluster_addresses.empty?
       @client = modules_cluster_client
       search_module_setup(@client)
     end

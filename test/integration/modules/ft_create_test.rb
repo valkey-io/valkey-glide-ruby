@@ -21,7 +21,6 @@ module FtCreateTests
   end
 
   def test_create_float16_bfloat16_vector
-    skip_unless_search_1_3!
     {
       "FLOAT16" => method(:pack_float16),
       "BFLOAT16" => method(:pack_bfloat16)
@@ -48,7 +47,6 @@ module FtCreateTests
   end
 
   def test_create_filter
-    skip_unless_search_1_3!
     @client.ft_create(@index, [Valkey::Search::NumericField.new("age")],
                       on: :hash, prefixes: [@prefix], filter: "@age > 18")
     @client.hset("#{@prefix}adult", "age", "25")
@@ -61,7 +59,6 @@ module FtCreateTests
   end
 
   def test_create_sortable_unf
-    skip_unless_search_1_3!
     @client.ft_create(@index, [Valkey::Search::TextField.new("title", sortable: true, unf: true)],
                       on: :hash, prefixes: [@prefix])
     info = @client.ft_info(@index)
@@ -82,7 +79,6 @@ module FtCreateTests
   end
 
   def test_create_score_field_in_index_definition
-    skip_unless_search_1_3!
     legacy = legacy_level?
     @client.ft_create(@index, [Valkey::Search::TextField.new("title")],
                       on: :hash, prefixes: [@prefix], score_field: "boost")
@@ -100,7 +96,6 @@ module FtCreateTests
   end
 
   def test_create_score_field_affects_ranking
-    skip_unless_search_1_3!
     @client.ft_create(@index, [Valkey::Search::TextField.new("title")],
                       on: :hash, prefixes: [@prefix], score_field: "boost")
     @client.hset("#{@prefix}low", "title", "hello world", "boost", "1.0")
@@ -115,7 +110,6 @@ module FtCreateTests
   end
 
   def test_create_no_highlight
-    skip_unless_search_1_3!
     assert_equal "OK", @client.ft_create(@index, [Valkey::Search::TextField.new("title")],
                                          on: :hash, prefixes: [@prefix], no_highlight: true)
   end
@@ -129,7 +123,6 @@ class FtCreateClusterTest < Helper::SearchModuleClusterCase
   include FtCreateTests
 
   def test_multi_shard_no_hashtag
-    skip_unless_search_1_3!
     @index = index = "modules_ft_create_multishard_#{SecureRandom.hex(6)}"
     @client.ft_create(index, [Valkey::Search::TextField.new("title")], on: :hash, prefixes: ["#{index}:"])
     shards = cluster_shards

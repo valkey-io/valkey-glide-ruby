@@ -342,7 +342,6 @@ jobs:
       - name: Run valkey-search FT.* module tests (search 1.3)
         run: bundle exec rake test:modules
         env:
-          REQUIRE_SEARCH_1_3: "1"
           MODULES_STANDALONE_ENDPOINT: ${{ env.MODULES_STANDALONE_ENDPOINT }}
           MODULES_CLUSTER_ENDPOINTS: ${{ env.MODULES_CLUSTER_ENDPOINTS }}
 

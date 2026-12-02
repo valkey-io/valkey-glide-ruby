@@ -4,7 +4,6 @@ require "test_helper"
 
 module FtCursorTests
   def test_aggregate_typed_cursor_paged_to_exhaustion
-    skip_unless_search_1_3!
     @client.ft_create(@index, [Valkey::Search::NumericField.new("n", sortable: true)], on: :hash, prefixes: [@prefix])
     (1..20).each { |i| @client.hset("#{@prefix}d#{i}", "n", i.to_s) }
     poll_until_indexed(@client, @index, 20)
@@ -28,7 +27,6 @@ module FtCursorTests
   end
 
   def test_aggregate_typed_cursor_del_and_errors
-    skip_unless_search_1_3!
     @client.ft_create(@index, [Valkey::Search::NumericField.new("n", sortable: true)], on: :hash, prefixes: [@prefix])
     (1..5).each { |i| @client.hset("#{@prefix}d#{i}", "n", i.to_s) }
     poll_until_indexed(@client, @index, 5)
@@ -55,7 +53,6 @@ class FtCursorClusterTest < Helper::SearchModuleClusterCase
   include FtCursorTests
 
   def test_cursor_commands_use_index_primary_with_prefer_replica_client
-    skip_unless_search_1_3!
     @client.ft_create(@index, [Valkey::Search::NumericField.new("n", sortable: true)], on: :hash, prefixes: [@prefix])
     (1..20).each { |i| @client.hset("#{@prefix}d#{i}", "n", i.to_s) }
     poll_until_indexed(@client, @index, 20)

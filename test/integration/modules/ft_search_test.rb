@@ -16,12 +16,10 @@ module FtSearchTests
   end
 
   def test_emulate_release_level_reported_by_capable_module
-    skip_unless_search_1_3!
     refute_nil @level, "a 1.3-capable module must report a search.emulate-release level"
   end
 
   def test_in_keys_restricts_search_to_given_keys
-    skip_unless_search_1_3!
     create_basic_index(@client, @index, @prefix)
     @client.hset("#{@prefix}1", "title", "hello", "price", "1")
     @client.hset("#{@prefix}2", "title", "hello", "price", "2")
@@ -33,7 +31,6 @@ module FtSearchTests
   end
 
   def test_in_keys_empty_array_matches_nothing
-    skip_unless_search_1_3!
     create_basic_index(@client, @index, @prefix)
     @client.hset("#{@prefix}1", "title", "hello", "price", "1")
     poll_until_indexed(@client, @index, 1)
@@ -44,7 +41,6 @@ module FtSearchTests
   end
 
   def test_bare_wildcard_matches_every_document
-    skip_unless_search_1_3!
     create_basic_index(@client, @index, @prefix)
     @client.hset("#{@prefix}1", "title", "hello", "price", "1")
     @client.hset("#{@prefix}2", "title", "world", "price", "2")
@@ -57,7 +53,6 @@ module FtSearchTests
   end
 
   def test_with_scores_and_scorer
-    skip_unless_search_1_3!
     create_basic_index(@client, @index, @prefix)
     @client.hset("#{@prefix}1", "title", "hello hello hello world", "price", "1")
     @client.hset("#{@prefix}2", "title", "hello there", "price", "2")
@@ -73,7 +68,6 @@ module FtSearchTests
   end
 
   def test_with_scores_and_withsortkeys_combined_shape
-    skip_unless_search_1_3!
     @client.ft_create(
       @index,
       [Valkey::Search::TextField.new("title", sortable: true),
@@ -95,7 +89,6 @@ module FtSearchTests
   end
 
   def test_scorer_tfidf_rejected
-    skip_unless_search_1_3!
     create_basic_index(@client, @index, @prefix)
     @client.hset("#{@prefix}1", "title", "hello world", "price", "1")
     poll_until_indexed(@client, @index, 1)
@@ -105,7 +98,6 @@ module FtSearchTests
   end
 
   def test_count_option_emits_limit_zero_zero_and_returns_total_only
-    skip_unless_search_1_3!
     create_basic_index(@client, @index, @prefix)
     @client.hset("#{@prefix}1", "title", "hello", "price", "1")
     @client.hset("#{@prefix}2", "title", "hello", "price", "2")
@@ -117,7 +109,6 @@ module FtSearchTests
   end
 
   def test_search_vector_range
-    skip_unless_search_1_3!
     @client.ft_create(
       @index,
       [Valkey::Search::VectorField.flat("vec", dim: 2, metric: :l2), Valkey::Search::TagField.new("category")],
@@ -140,7 +131,6 @@ class FtSearchStandaloneTest < Helper::SearchModuleStandaloneCase
   include FtSearchTests
 
   def test_search_limit_pagination
-    skip_unless_search_1_3!
     @client.ft_create(@index, [Valkey::Search::NumericField.new("n", sortable: true)], on: :hash, prefixes: [@prefix])
     (1..10).each { |i| @client.hset("#{@prefix}d#{i}", "n", i.to_s) }
     poll_until_indexed(@client, @index, 10)
