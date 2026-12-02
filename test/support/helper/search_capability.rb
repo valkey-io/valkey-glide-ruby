@@ -1,62 +1,66 @@
 # frozen_string_literal: true
 
 module Helper
+  # Verifies once, before the module tests, that every server runs Search 1.3.
   module SearchCapability
-    class ModuleNotLoadedError < StandardError; end
+    REQUIRED_VERSION = "1.3.0"
+    CONNECT_TIMEOUT_SECS = 5.0
 
-    def self.inkeys_probe_error?(msg)
-      msg.include?("Unexpected") && msg.include?("INKEYS")
+    # MODULE LIST reports versions packed as major << 16 | minor << 8 | patch.
+    def self.decode_module_version(packed)
+      "#{packed >> 16}.#{(packed >> 8) & 0xff}.#{packed & 0xff}"
     end
 
-    def self.probe_search_1_3_capability(client)
-      probe_index = "__glide_rb_search_1_3_probe_#{SecureRandom.hex}"
-      begin
-        client.send_command(Valkey::RequestType::CUSTOM_COMMAND,
-                            ["FT.CREATE", probe_index, "SCHEMA", "title", "TEXT"])
-      rescue Valkey::CommandError => e
-        raise ModuleNotLoadedError,
-              "search 1.3 capability probe could not create a test index " \
-              "(is the search module loaded at all?): #{e.message}"
-      end
-      begin
-        client.send_command(Valkey::RequestType::CUSTOM_COMMAND,
-                            ["FT.SEARCH", probe_index, "*", "INKEYS", "0"])
-        true
-      rescue Valkey::CommandError => e
-        return false if inkeys_probe_error?(e.message)
+    def self.search_module_version(module_list)
+      search = module_list.find { |entry| entry["name"] == "search" }
+      search && decode_module_version(search["ver"])
+    end
 
-        raise "search 1.3 capability probe got an unexpected error: #{e.message}"
-      ensure
-        drop_probe_index(client, probe_index)
+    def self.unmet_requirements(module_list, config_reply)
+      found = {
+        "search module version" => search_module_version(module_list),
+        "search.emulate-release" => config_reply["search.emulate-release"]
+      }
+      found.reject { |_name, value| value && Version.new(value) >= Version.new(REQUIRED_VERSION) }
+    end
+
+    def self.node_failures(label, module_list, config_reply)
+      unmet_requirements(module_list, config_reply).map do |name, found|
+        "#{label}: #{name} must be >= #{REQUIRED_VERSION}, found #{found.inspect}"
       end
     end
 
-    def self.drop_probe_index(client, probe_index, retried: false)
-      client.send_command(Valkey::RequestType::CUSTOM_COMMAND, ["FT.DROPINDEX", probe_index])
-    rescue Valkey::CommandError
-      raise if retried
-
-      drop_probe_index(client, probe_index, retried: true)
+    def self.standalone_failures
+      address = ModuleClient.standalone_address
+      client = Valkey.new(host: address[:host], port: address[:port], timeout: CONNECT_TIMEOUT_SECS)
+      module_list = client.send_command(Valkey::RequestType::CUSTOM_COMMAND, %w[MODULE LIST])
+      config_reply = client.send_command(Valkey::RequestType::CONFIG_GET, ["search.emulate-release"])
+      node_failures("#{address[:host]}:#{address[:port]}", module_list, config_reply)
+    ensure
+      client&.close
     end
 
-    def self.parse_emulate_release_level(config_get_raw)
-      pairs =
-        case config_get_raw
-        when Hash then config_get_raw
-        when Array
-          config_get_raw.each_slice(2).select { |pair| pair.length == 2 }.to_h
-        else return nil
-        end
-      pairs.each do |key, value|
-        decoded_key = key.is_a?(String) ? key : key.to_s
-        return value.is_a?(String) ? value : value.to_s if decoded_key == "search.emulate-release"
-      end
-      nil
+    def self.cluster_failures
+      client = Valkey.new(cluster_mode: true, nodes: ModuleClient.cluster_addresses, timeout: CONNECT_TIMEOUT_SECS)
+      module_lists = client.send_command(Valkey::RequestType::CUSTOM_COMMAND, %w[MODULE LIST],
+                                         route: Valkey::Route.all_primaries)
+      config_replies = client.send_command(Valkey::RequestType::CONFIG_GET, ["search.emulate-release"],
+                                           route: Valkey::Route.all_primaries)
+      module_lists.flat_map { |node, module_list| node_failures(node, module_list, config_replies.fetch(node)) }
+    ensure
+      client&.close
     end
 
-    def self.emulate_release_level(client)
-      raw = client.send_command(Valkey::RequestType::CONFIG_GET, ["search.emulate-release"])
-      parse_emulate_release_level(raw)
+    def self.failures
+      standalone_failures + cluster_failures
+    end
+
+    def self.verify!
+      unmet = failures
+      return puts("Search #{REQUIRED_VERSION} preflight passed") if unmet.empty?
+
+      abort "Module tests require Search #{REQUIRED_VERSION} with search.emulate-release >= " \
+            "#{REQUIRED_VERSION}; start servers with utils/run-modules-ci-locally.sh\n#{unmet.join("\n")}"
     end
   end
 end

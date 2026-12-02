@@ -87,7 +87,7 @@ It needs Docker and `valkey-cli` on `PATH`. On macOS, enable host networking in 
 utils/run-modules-ci-locally.sh
 ```
 
-The suite targets the same image as CI (`valkey/valkey-bundle:9.2.0`, Search 1.3 with `search.emulate-release` 1.3.0) and fails against an older Search module.
+The suite targets the same image as CI (`valkey/valkey-bundle:9.2.0`, Search 1.3 with `search.emulate-release` 1.3.0). A preflight (`rake test:modules_preflight`, run automatically by `test:modules`) checks every server once and aborts before any test if Search is older than 1.3.
 
 ## RuboCop
 

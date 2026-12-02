@@ -4,13 +4,10 @@ module Helper
   module SearchModule
     include Helper::ModuleClient
 
-    def search_module_setup(client)
-      @capable = Helper::SearchCapability.probe_search_1_3_capability(client)
-      @level = @capable ? Helper::SearchCapability.emulate_release_level(client) : nil
+    def search_module_setup
       hashtag = SecureRandom.hex(6)
       @index = "{#{hashtag}}idx"
       @prefix = "{#{hashtag}}doc:"
-      flunk_unless_search_1_3!
     end
 
     def search_module_teardown
@@ -19,14 +16,6 @@ module Helper
       nil
     ensure
       @client&.close
-    end
-
-    def flunk_unless_search_1_3!
-      return if @capable && @level && Helper::Version.new(@level) >= Helper::Version.new("1.3.0")
-
-      flunk "module tests require Search 1.3 with search.emulate-release >= 1.3.0 " \
-            "(capable: #{@capable.inspect}, search.emulate-release: #{@level.inspect}); " \
-            "start servers with utils/run-modules-ci-locally.sh"
     end
 
     def poll_until_indexed(client, index, expected_count, timeout_secs: 10)
@@ -88,7 +77,7 @@ module Helper
 
     def setup
       @client = modules_standalone_client
-      search_module_setup(@client)
+      search_module_setup
     end
 
     def teardown
@@ -102,7 +91,7 @@ module Helper
     def setup
       flunk "MODULES_CLUSTER_ENDPOINTS is not set" if Helper::ModuleClient.cluster_addresses.empty?
       @client = modules_cluster_client
-      search_module_setup(@client)
+      search_module_setup
     end
 
     def teardown

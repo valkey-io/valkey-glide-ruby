@@ -173,6 +173,15 @@ namespace :test do
     end
   end
 
+  desc "Verify every module-test server runs Search 1.3 (runs once before test:modules)"
+  task :modules_preflight do
+    $LOAD_PATH.unshift File.expand_path("lib", __dir__)
+    require "valkey"
+    %w[version module_client search_capability].each { |name| require_relative "test/support/helper/#{name}" }
+    Helper::SearchCapability.verify!
+  end
+  task modules: :modules_preflight
+
   # Exclude module directories (integration/valkey/, lint/) from lost_tests check
   # These contain reusable test modules, not standalone test files
   module_dirs = %w[integration/valkey lint]

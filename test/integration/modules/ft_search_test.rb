@@ -3,22 +3,6 @@
 require "test_helper"
 
 module FtSearchTests
-  def test_capability_probe_runs_without_raising
-    assert_includes [true, false], @capable
-    create_basic_index(@client, @index, @prefix)
-    if @capable
-      result = @client.ft_search(@index, "*", in_keys: ["#{@prefix}1"])
-      assert_instance_of Valkey::Search::SearchResult, result
-    else
-      err = assert_raises(Valkey::CommandError) { @client.ft_search(@index, "*", in_keys: ["#{@prefix}1"]) }
-      assert Helper::SearchCapability.inkeys_probe_error?(err.message)
-    end
-  end
-
-  def test_emulate_release_level_reported_by_capable_module
-    refute_nil @level, "a 1.3-capable module must report a search.emulate-release level"
-  end
-
   def test_in_keys_restricts_search_to_given_keys
     create_basic_index(@client, @index, @prefix)
     @client.hset("#{@prefix}1", "title", "hello", "price", "1")
