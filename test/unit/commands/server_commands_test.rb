@@ -40,7 +40,9 @@ class TestServerCommandsUnit < Minitest::Test
     fake_response[:conn_ptr] = FFI::Pointer.new(0x1)
 
     client = nil
-    stub_create = ->(_uri, _json, _client_type, _callback) { fake_response.to_ptr }
+    stub_create = lambda do |_uri, _json, _client_type, _callback, _client_id, _credential_provider|
+      fake_response.to_ptr
+    end
     Valkey::Bindings.stub(:create_client_from_uri, stub_create) do
       Valkey::Bindings.stub(:free_connection_response, nil) do
         client = ::Valkey.new({ host: "localhost", port: 6379 }.merge(options))

@@ -22,7 +22,8 @@ class TestConnectionConfig < Minitest::Test
     fake_response = Valkey::Bindings::ConnectionResponse.new
     fake_response[:conn_ptr] = FFI::Pointer.new(0x1)
 
-    Valkey::Bindings.stub(:create_client_from_uri, lambda { |uri, json, _client_type, _callback|
+    Valkey::Bindings.stub(:create_client_from_uri, lambda { |uri, json, _client_type, _callback,
+                                                            _client_id, _credential_provider|
       captured[:uri] = uri
       captured[:json] = json
       fake_response.to_ptr

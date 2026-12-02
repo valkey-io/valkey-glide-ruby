@@ -381,7 +381,9 @@ class Valkey
       uri_str,
       json_str,
       client_type,
-      @pubsub_receiver.ffi_handler
+      @pubsub_receiver.ffi_handler,
+      0,
+      nil
     )
 
     res = Bindings::ConnectionResponse.new(response_ptr)

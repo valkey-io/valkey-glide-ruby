@@ -49,7 +49,10 @@ class TestForkSafety < Minitest::Test
     fake_response[:conn_ptr] = FFI::Pointer.new(0x1)
 
     client = nil
-    Valkey::Bindings.stub(:create_client_from_uri, ->(_uri, _json, _type, _cb) { fake_response.to_ptr }) do
+    create_client = lambda do |_uri, _json, _type, _callback, _client_id, _credential_provider|
+      fake_response.to_ptr
+    end
+    Valkey::Bindings.stub(:create_client_from_uri, create_client) do
       Valkey::Bindings.stub(:free_connection_response, nil) do
         client = Valkey.new(host: "localhost", port: 6379)
       end
