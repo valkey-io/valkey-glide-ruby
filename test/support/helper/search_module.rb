@@ -4,7 +4,7 @@ module Helper
   module SearchModule
     include Helper::ModuleClient
 
-    def search_module_setup
+    def assign_unique_index_and_prefix
       hashtag = SecureRandom.hex(6)
       @index = "{#{hashtag}}idx"
       @prefix = "{#{hashtag}}doc:"
@@ -77,7 +77,7 @@ module Helper
 
     def setup
       @client = modules_standalone_client
-      search_module_setup
+      assign_unique_index_and_prefix
     end
 
     def teardown
@@ -91,7 +91,7 @@ module Helper
     def setup
       flunk "MODULES_CLUSTER_ENDPOINTS is not set" if Helper::ModuleClient.cluster_addresses.empty?
       @client = modules_cluster_client
-      search_module_setup
+      assign_unique_index_and_prefix
     end
 
     def teardown
