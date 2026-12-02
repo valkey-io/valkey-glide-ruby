@@ -83,13 +83,12 @@ class FtCursorClusterTest < Helper::SearchModuleClusterCase
         @index, "*", load: ["n"], with_cursor: Valkey::Search::WithCursor.new(count: 5)
       )
       replicas.each do |replica|
-        direct = Valkey.new(host: replica["ip"], port: replica["port"].to_i, timeout: TIMEOUT)
-        begin
-          err = assert_raises(Valkey::CommandError) { direct.ft_cursor_read(@index, open_cursor_id) }
-          assert_match(/Cursor/i, err.message)
-        ensure
-          direct.close
+        route = Valkey::Route.by_address(replica["ip"], replica["port"].to_i)
+        err = assert_raises(Valkey::CommandError) do
+          prefer_replica.send_command(Valkey::RequestType::CUSTOM_COMMAND,
+                                      ["FT.CURSOR", "READ", @index, open_cursor_id.to_s], route: route)
         end
+        assert_match(/Cursor/i, err.message)
       end
       assert_equal "OK", prefer_replica.ft_cursor_del(@index, open_cursor_id)
     ensure
