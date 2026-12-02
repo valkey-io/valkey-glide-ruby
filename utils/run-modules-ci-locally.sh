@@ -5,8 +5,8 @@
 #   IMAGE=valkey/valkey-bundle:9.1.3 SEARCH_MODULE_PATH="" EMULATE_RELEASE="" utils/run-modules-ci-locally.sh   # image's bundled search module
 #
 # Environment variables:
-#   IMAGE               Valkey bundle image (default valkey/valkey-bundle:9.2.0-rc2)
-#   ENGINE_VERSION      Valkey engine version (default 9.0)
+#   IMAGE               Valkey bundle image (default valkey/valkey-bundle:9.2.0)
+#   ENGINE_VERSION      Valkey engine version (default 9.2)
 #   CLUSTER_PORT_START  First of six cluster ports (default 8101)
 #   STANDALONE_PORT     Standalone port (default 6489)
 #   SEARCH_MODULE_PATH  Search module .so mounted over the image's own module (default: empty, the image's own module)
@@ -20,8 +20,8 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SCRATCH_DIR="${REPO_ROOT}/.module-ci-local-scratch"
 mkdir -p "$SCRATCH_DIR"
 
-IMAGE="${IMAGE:-valkey/valkey-bundle:9.2.0-rc2}"
-ENGINE_VERSION="${ENGINE_VERSION:-9.0}"
+IMAGE="${IMAGE:-valkey/valkey-bundle:9.2.0}"
+ENGINE_VERSION="${ENGINE_VERSION:-9.2}"
 CLUSTER_PORT_START="${CLUSTER_PORT_START:-8101}"
 STANDALONE_PORT="${STANDALONE_PORT:-6489}"
 SEARCH_MODULE_PATH="${SEARCH_MODULE_PATH-}"
