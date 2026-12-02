@@ -17,10 +17,11 @@ GLIDE Ruby follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   - `ft_cursor_read(index, cursor_id, count: nil)`, `ft_cursor_del(index, cursor_id)`, and `WithCursor.new(count: nil, maxidle: nil)` for `AggregateOptions` and `HybridOptions`
   - `in_keys:`, `count:`, `with_scores:` and `scorer:` on `SearchOptions` and `ft_search`, and a `score` attribute on `SearchResult::Document`
   - `add_scores:`, `scorer:` and `with_cursor:` on `AggregateOptions` and `ft_aggregate`, `LoadField.new(field_identifier, as: nil)` in `load:`, and the `Reducer.to_list(property, as: nil)`, `Reducer.first_value(property, by: nil, order: nil, as: nil)` and `Reducer.random_sample(property, size, as: nil)` reducers
-  - `FLOAT16` and `BFLOAT16` vector types, `unf:` on sortable `TextField`, `TagField` and `NumericField`, and `filter:` and `score_field:` on `CreateOptions`
+  - `FLOAT16` and `BFLOAT16` vector types and `filter:` and `score_field:` on `CreateOptions`
 
 ### Changed
 
+- Deprecated `weight:` on `Valkey::Search::TextField`; it warns when set and will be removed in the next major release. ([#460](https://github.com/valkey-io/valkey-glide-ruby/pull/460))
 - Deprecated `hsetex(key, field, value, seconds)` in favor of `hsetex(key, field, value, ex: seconds)`; the deprecated form warns when called and will be removed in the next major release. ([#447](https://github.com/valkey-io/valkey-glide-ruby/pull/447))
 - Changed server error replies to raise `Valkey::NoScriptError`, `Valkey::WrongTypeError`, `Valkey::OutOfMemoryError` and `Valkey::PermissionError` with the server's own error text as the message, as redis-rb does; `READONLY`, `MASTERDOWN` and `WRONGPASS` replies now raise `Valkey::ReadOnlyError`, `Valkey::ConnectionError` and `Valkey::CannotConnectError` instead of `Valkey::CommandError`. **Breaking.** ([#414](https://github.com/valkey-io/valkey-glide-ruby/pull/414))
 

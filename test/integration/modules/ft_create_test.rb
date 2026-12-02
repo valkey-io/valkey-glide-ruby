@@ -60,27 +60,6 @@ module FtCreateTests
     assert_equal Set["#{@prefix}adult"], Set.new(result.documents.map(&:key))
   end
 
-  def test_create_sortable_unf
-    skip_unless_search_1_3!
-    @client.ft_create(@index, [Valkey::Search::TextField.new("title", sortable: true, unf: true)],
-                      on: :hash, prefixes: [@prefix])
-    info = @client.ft_info(@index)
-    info = Valkey::Utils::Hashify.call(info) if info.is_a?(Array)
-    attrs = info["attributes"]
-    attrs = attrs.map { |a| a.is_a?(Array) ? Valkey::Utils::Hashify.call(a) : a }
-    attr = attrs.first
-    assert_equal "1", attr["SORTABLE"].to_s
-    assert_equal "1", attr["UNF"].to_s
-
-    @client.hset("#{@prefix}1", "title", "apple")
-    @client.hset("#{@prefix}2", "title", "Banana")
-    poll_until_indexed(@client, @index, 2)
-
-    result = @client.ft_search(@index, "*", return_fields: ["title"], sort_by: "title", sort_order: :asc)
-    keys = result.documents.map(&:key)
-    assert_equal ["#{@prefix}2", "#{@prefix}1"], keys
-  end
-
   def test_create_score_field_in_index_definition
     skip_unless_search_1_3!
     legacy = legacy_level?

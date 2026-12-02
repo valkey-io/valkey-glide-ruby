@@ -40,37 +40,27 @@ class Valkey
       end
     end
 
-    def self.append_sortable_unf_args(args, sortable, unf)
-      return unless sortable
-
-      args << "SORTABLE"
-      args << "UNF" if unf
-    end
-
     # A full-text (TEXT) field.
     #
     # @example
-    #   Valkey::Search::TextField.new("title", sortable: true, weight: 2.0)
+    #   Valkey::Search::TextField.new("title", sortable: true, no_stem: true)
     class TextField < Field
       # @param [String] name - the field identifier
       # @param [String, nil] as - optional attribute alias
       # @param [Boolean] sortable - emit SORTABLE
       # @param [Boolean] no_stem - emit NOSTEM
-      # @param [Numeric, nil] weight - emit `WEIGHT <weight>`
-      # @param [Boolean] unf - keeps the sorted value in its original
-      #   (un-normalized) form, e.g. preserving case, instead of the
-      #   default lowercased/simplified sort value (valkey-search 1.3.0).
-      #   Requires `sortable: true`.
-      #
-      # @raise [ArgumentError] if unf is set without sortable
-      def initialize(name, as: nil, sortable: false, no_stem: false, weight: nil, unf: false)
-        raise ArgumentError, "unf requires sortable: true" if unf && !sortable
-
+      # @param [Numeric, nil] weight - emit `WEIGHT <weight>`. Deprecated and
+      #   will be removed in the next major release: valkey-search accepts
+      #   only `1.0`, which is already the default.
+      def initialize(name, as: nil, sortable: false, no_stem: false, weight: nil)
         super(name, as: as)
+        unless weight.nil?
+          warn("TextField weight: is deprecated and will be removed in the next major release", uplevel: 1)
+        end
+
         @sortable = sortable
         @no_stem = no_stem
         @weight = weight
-        @unf = unf
       end
 
       # Serialize the TEXT field type and options.
@@ -80,7 +70,7 @@ class Valkey
         args = ["TEXT"]
         args << "NOSTEM" if @no_stem
         args.push("WEIGHT", @weight) unless @weight.nil?
-        Search.append_sortable_unf_args(args, @sortable, @unf)
+        args << "SORTABLE" if @sortable
         args
       end
     end
@@ -95,18 +85,11 @@ class Valkey
       # @param [String, nil] separator - emit `SEPARATOR <sep>`
       # @param [Boolean] case_sensitive - emit CASESENSITIVE
       # @param [Boolean] sortable - emit SORTABLE
-      # @param [Boolean] unf - see {TextField#initialize}'s `unf` docs.
-      #   Requires `sortable: true`.
-      #
-      # @raise [ArgumentError] if unf is set without sortable
-      def initialize(name, as: nil, separator: nil, case_sensitive: false, sortable: false, unf: false)
-        raise ArgumentError, "unf requires sortable: true" if unf && !sortable
-
+      def initialize(name, as: nil, separator: nil, case_sensitive: false, sortable: false)
         super(name, as: as)
         @separator = separator
         @case_sensitive = case_sensitive
         @sortable = sortable
-        @unf = unf
       end
 
       # Serialize the TAG field type and options.
@@ -116,7 +99,7 @@ class Valkey
         args = ["TAG"]
         args.push("SEPARATOR", @separator) unless @separator.nil?
         args << "CASESENSITIVE" if @case_sensitive
-        Search.append_sortable_unf_args(args, @sortable, @unf)
+        args << "SORTABLE" if @sortable
         args
       end
     end
@@ -129,16 +112,9 @@ class Valkey
       # @param [String] name - the field identifier
       # @param [String, nil] as - optional attribute alias
       # @param [Boolean] sortable - emit SORTABLE
-      # @param [Boolean] unf - see {TextField#initialize}'s `unf` docs
-      #   (valkey-search 1.3.0). Requires `sortable: true`.
-      #
-      # @raise [ArgumentError] if unf is set without sortable
-      def initialize(name, as: nil, sortable: false, unf: false)
-        raise ArgumentError, "unf requires sortable: true" if unf && !sortable
-
+      def initialize(name, as: nil, sortable: false)
         super(name, as: as)
         @sortable = sortable
-        @unf = unf
       end
 
       # Serialize the NUMERIC field type and options.
@@ -146,7 +122,7 @@ class Valkey
       # @return [Array] the NUMERIC field tokens
       def type_args
         args = ["NUMERIC"]
-        Search.append_sortable_unf_args(args, @sortable, @unf)
+        args << "SORTABLE" if @sortable
         args
       end
     end
