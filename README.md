@@ -123,6 +123,7 @@ client.get("foo")
 | `client_az` | Availability-zone identifier for AZ-affinity routing (e.g. `"us-west-2a"`). String values are trimmed; empty and whitespace-only strings are treated as unset. |
 | `inflight_requests_limit`  | Maximum concurrent in-flight requests (non-negative integer) |
 | `lazy_connect` | Delay the actual connection until the first command is sent |
+| `search_coordinator` | Cluster mode only. When `true`, routes `FT.SEARCH`, `FT.AGGREGATE` and `FT.PROFILE` (without `WITH_CURSOR` or `LOCAL_ONLY`) to a random shard. Requires the valkey-search coordinator on every shard. Defaults to `false`. |
 | `periodic_checks` | Cluster topology health checks: `{ manual_interval: { duration_in_sec: N } }` or `{ disabled: true }`. Accepted (as a no-op) on standalone connections. |
 
 ## Forking Support
