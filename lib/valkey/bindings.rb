@@ -246,7 +246,9 @@ class Valkey
       :string,         # *const c_char (uri_str)
       :string,         # *const c_char (extra_options_json)
       ClientType.by_ref, # *const ClientType
-      :pubsub_callback # callback
+      :pubsub_callback, # callback
+      :ulong,          # usize (client_id)
+      :pointer         # CredentialProviderCallback
     ], :pointer, blocking: true # *const ConnectionResponse
 
     attach_function :free_connection_response, [
