@@ -10,18 +10,16 @@
 #   ENGINE_VERSION      Valkey engine version, e.g. 9.0 (required)
 #   CLUSTER_PORT_START  First of six cluster ports (default 8101)
 #   STANDALONE_PORT     Standalone port (default 6489)
-#   SEARCH_MODULE_PATH  Search module .so mounted over the image's own module (empty: image's module)
 #   SEARCH_MODULE_ARGS  Extra loadmodule args using bare config names, e.g. "--emulate-release 1.3.0"
 #   SCRATCH_DIR         Directory for generated .conf files (must be under $HOME on macOS)
 #
 # Required tools: docker (on macOS, Docker Desktop with host networking enabled), valkey-cli.
 set -euo pipefail
 
-: "${IMAGE:?IMAGE must be set, e.g. valkey/valkey-bundle:9.1.3}"
+: "${IMAGE:?IMAGE must be set, e.g. valkey/valkey-bundle:9.2.0}"
 : "${ENGINE_VERSION:?ENGINE_VERSION must be set, e.g. 9.0}"
 CLUSTER_PORT_START="${CLUSTER_PORT_START:-8101}"
 STANDALONE_PORT="${STANDALONE_PORT:-6489}"
-SEARCH_MODULE_PATH="${SEARCH_MODULE_PATH:-}"
 SEARCH_MODULE_ARGS="${SEARCH_MODULE_ARGS:-}"
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SCRATCH_DIR="${SCRATCH_DIR:-${REPO_ROOT}/.module-ci-local-scratch}"
@@ -54,10 +52,6 @@ macos_host_network_hint() {
 }
 
 SEARCH_MODULE_CONTAINER_PATH="/usr/lib/valkey/libsearch.so"
-SEARCH_MODULE_MOUNT_ARGS=()
-if [ -n "$SEARCH_MODULE_PATH" ]; then
-    SEARCH_MODULE_MOUNT_ARGS=(-v "${SEARCH_MODULE_PATH}:${SEARCH_MODULE_CONTAINER_PATH}:ro")
-fi
 
 gen_conf() {
     local port="$1" extra_lines="$2" conf_path="$3"
@@ -80,7 +74,6 @@ STANDALONE_CONF="${SCRATCH_DIR}/standalone.conf"
 gen_conf "$STANDALONE_PORT" "" "$STANDALONE_CONF"
 docker run -d --name valkey-rb-modules-standalone --network host \
     -v "${STANDALONE_CONF}:/tmp/valkey.conf" \
-    "${SEARCH_MODULE_MOUNT_ARGS[@]+"${SEARCH_MODULE_MOUNT_ARGS[@]}"}" \
     "$IMAGE" valkey-server /tmp/valkey.conf
 
 READY=false
@@ -120,7 +113,6 @@ appendonly no
 ${EXTRA_ARGS}" "$NODE_CONF"
     docker run -d --name "valkey-rb-modules-cluster-${port}" --network host \
         -v "${NODE_CONF}:/tmp/valkey.conf" \
-        "${SEARCH_MODULE_MOUNT_ARGS[@]+"${SEARCH_MODULE_MOUNT_ARGS[@]}"}" \
         "$IMAGE" valkey-server /tmp/valkey.conf
 done
 

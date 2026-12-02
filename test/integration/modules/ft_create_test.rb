@@ -79,20 +79,14 @@ module FtCreateTests
   end
 
   def test_create_score_field_in_index_definition
-    legacy = legacy_level?
     @client.ft_create(@index, [Valkey::Search::TextField.new("title")],
                       on: :hash, prefixes: [@prefix], score_field: "boost")
     info = @client.ft_info(@index)
     info = Valkey::Utils::Hashify.call(info) if info.is_a?(Array)
     index_def = info["index_definition"]
     index_def = Valkey::Utils::Hashify.call(index_def) if index_def.is_a?(Array)
-    if legacy
-      refute index_def.key?("score_field")
-      assert_equal "1", index_def["default_score"].to_s
-    else
-      assert_equal "boost", index_def["score_field"]
-      assert index_def.key?("default_score")
-    end
+    assert_equal "boost", index_def["score_field"]
+    assert index_def.key?("default_score")
   end
 
   def test_create_score_field_affects_ranking

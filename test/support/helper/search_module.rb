@@ -29,10 +29,6 @@ module Helper
             "start servers with utils/run-modules-ci-locally.sh"
     end
 
-    def legacy_level?
-      @level.nil? || Helper::Version.new(@level) < Helper::Version.new("1.3.0")
-    end
-
     def poll_until_indexed(client, index, expected_count, timeout_secs: 10)
       deadline = Time.now + timeout_secs
       last_count = -1

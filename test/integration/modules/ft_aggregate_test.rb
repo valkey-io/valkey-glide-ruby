@@ -83,7 +83,6 @@ module FtAggregateTests
   end
 
   def test_aggregate_with_bicycles_data
-    legacy = legacy_level?
     @client.ft_create(
       @index,
       [Valkey::Search::TextField.new("$.model", as: "model"),
@@ -103,8 +102,7 @@ module FtAggregateTests
       load: ["__key"],
       clauses: [Valkey::Search::GroupBy.new(["@condition"], reducers: [Valkey::Search::Reducer.count(as: "n")])]
     )
-    column = legacy ? "$.condition" : "condition"
-    by_condition = result.to_h { |row| [row[column], row["n"].to_i] }
+    by_condition = result.to_h { |row| [row["condition"], row["n"].to_i] }
     assert_equal({ "new" => 1, "used" => 2 }, by_condition)
   end
 
@@ -135,7 +133,6 @@ module FtAggregateTests
   end
 
   def test_aggregate_sortby_adjacent_limit_widens_retained_rows
-    legacy = legacy_level?
     @client.ft_create(@index, [Valkey::Search::NumericField.new("n", sortable: true)], on: :hash, prefixes: [@prefix])
     (1..20).each { |i| @client.hset("#{@prefix}d#{i}", "n", i.to_s) }
     poll_until_indexed(@client, @index, 20)
@@ -146,10 +143,10 @@ module FtAggregateTests
     assert_equal 10, no_limit.length
 
     with_adjacent_limit = @client.ft_aggregate(@index, "*", clauses: [sort_asc, Valkey::Search::Limit.new(0, 15)])
-    assert_equal(legacy ? 10 : 15, with_adjacent_limit.length)
+    assert_equal 15, with_adjacent_limit.length
 
     limit_then_sort = @client.ft_aggregate(@index, "*", clauses: [Valkey::Search::Limit.new(0, 15), sort_asc])
-    assert_equal(legacy ? 10 : 15, limit_then_sort.length)
+    assert_equal 15, limit_then_sort.length
 
     groupby_blocks = @client.ft_aggregate(
       @index, "*",
@@ -159,24 +156,16 @@ module FtAggregateTests
   end
 
   def test_aggregate_load_as
-    legacy = legacy_level?
     @client.ft_create(@index, [Valkey::Search::TextField.new("title"), Valkey::Search::NumericField.new("price")],
                       on: :hash, prefixes: [@prefix])
     @client.hset("#{@prefix}1", "title", "widget", "price", "9")
     poll_until_indexed(@client, @index, 1)
 
-    if legacy
-      err = assert_raises(Valkey::CommandError) do
-        @client.ft_aggregate(@index, "*", load: ["title", Valkey::Search::LoadField.new("price", as: "cost")])
-      end
-      assert_match(/field `AS` does not exist/, err.message)
-    else
-      result = @client.ft_aggregate(@index, "*", load: ["title", Valkey::Search::LoadField.new("price", as: "cost")])
-      assert_equal 1, result.length
-      assert_equal "widget", result[0]["title"]
-      assert_equal "9", result[0]["cost"]
-      refute result[0].key?("price")
-    end
+    result = @client.ft_aggregate(@index, "*", load: ["title", Valkey::Search::LoadField.new("price", as: "cost")])
+    assert_equal 1, result.length
+    assert_equal "widget", result[0]["title"]
+    assert_equal "9", result[0]["cost"]
+    refute result[0].key?("price")
   end
 end
 
