@@ -60,7 +60,7 @@ module Helper
       return puts("Search #{REQUIRED_VERSION} preflight passed") if unmet.empty?
 
       abort "Module tests require Search #{REQUIRED_VERSION} with search.emulate-release >= " \
-            "#{REQUIRED_VERSION}; start servers with utils/run-modules-ci-locally.sh\n#{unmet.join("\n")}"
+            "#{REQUIRED_VERSION}; see Module Tests in DEVELOPER.md\n#{unmet.join("\n")}"
     end
   end
 end

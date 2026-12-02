@@ -75,4 +75,3 @@ Gemfile.lock
 *.crt
 *.key
 
-.module-ci-local-scratch/

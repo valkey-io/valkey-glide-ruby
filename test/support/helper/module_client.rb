@@ -18,8 +18,8 @@ module Helper
 
       def parse_endpoint(endpoint_str)
         if endpoint_str.nil? || endpoint_str.empty?
-          raise "MODULES_STANDALONE_ENDPOINT/MODULES_CLUSTER_ENDPOINTS not set — run via " \
-                "utils/run-modules-ci-locally.sh"
+          raise "MODULES_STANDALONE_ENDPOINT/MODULES_CLUSTER_ENDPOINTS not set; " \
+                "see Module Tests in DEVELOPER.md"
         end
 
         host, _, port = endpoint_str.strip.rpartition(":")
