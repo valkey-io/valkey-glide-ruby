@@ -236,6 +236,23 @@ class TestConnectionConfig < Minitest::Test
     refute json_options.key?("lazy_connect")
   end
 
+  def test_search_coordinator_true_is_serialized
+    json_options = captured_json_options(cluster_mode: true, nodes: [{ host: "127.0.0.1", port: 7000 }],
+                                         search_coordinator: true)
+    assert_equal true, json_options["search_coordinator"]
+  end
+
+  def test_search_coordinator_false_is_serialized
+    json_options = captured_json_options(cluster_mode: true, nodes: [{ host: "127.0.0.1", port: 7000 }],
+                                         search_coordinator: false)
+    assert_equal false, json_options["search_coordinator"]
+  end
+
+  def test_search_coordinator_omitted_when_not_provided
+    json_options = captured_json_options(cluster_mode: true, nodes: [{ host: "127.0.0.1", port: 7000 }])
+    refute json_options.key?("search_coordinator")
+  end
+
   def test_periodic_checks_serializes_manual_interval
     json_options = captured_json_options(periodic_checks: { manual_interval: { duration_in_sec: 30 } })
     assert_equal({ "manual_interval" => { "duration_in_sec" => 30 } }, json_options["periodic_checks"])
