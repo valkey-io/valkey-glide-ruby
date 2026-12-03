@@ -4,9 +4,7 @@ module Helper
   module SearchModule
     include Helper::ModuleClient
 
-    def search_module_setup(client)
-      @capable = Helper::SearchCapability.probe_search_1_3_capability(client)
-      @level = @capable ? Helper::SearchCapability.emulate_release_level(client) : nil
+    def assign_unique_index_and_prefix
       hashtag = SecureRandom.hex(6)
       @index = "{#{hashtag}}idx"
       @prefix = "{#{hashtag}}doc:"
@@ -18,15 +16,6 @@ module Helper
       nil
     ensure
       @client&.close
-    end
-
-    def skip_unless_search_1_3!
-      skip "search module is pre-1.3 (search.emulate-release unavailable); 1.3 tests skip on this build" unless @capable
-    end
-
-    def legacy_level?
-      skip_unless_search_1_3!
-      @level.nil? || Helper::Version.new(@level) < Helper::Version.new("1.3.0")
     end
 
     def poll_until_indexed(client, index, expected_count, timeout_secs: 10)
@@ -88,7 +77,7 @@ module Helper
 
     def setup
       @client = modules_standalone_client
-      search_module_setup(@client)
+      assign_unique_index_and_prefix
     end
 
     def teardown
@@ -100,9 +89,9 @@ module Helper
     include SearchModule
 
     def setup
-      skip "no cluster module endpoints configured" if Helper::ModuleClient.cluster_addresses.empty?
+      flunk "MODULES_CLUSTER_ENDPOINTS is not set" if Helper::ModuleClient.cluster_addresses.empty?
       @client = modules_cluster_client
-      search_module_setup(@client)
+      assign_unique_index_and_prefix
     end
 
     def teardown
@@ -119,6 +108,26 @@ module Helper
           primary: nodes.find { |node| node["role"] == "master" },
           replicas: nodes.select { |node| node["role"] == "replica" }
         }
+      end
+    end
+
+    def wait_until_cluster_online(timeout_secs: 30)
+      deadline = Time.now + timeout_secs
+      loop do
+        health = cluster_node_health
+        return if health.all?("online")
+        raise "cluster nodes not online within #{timeout_secs}s: #{health.tally}" if Time.now > deadline
+
+        sleep 0.2
+      end
+    end
+
+    def cluster_node_health
+      cluster_shards.map { |shard| shard[:primary] }.flat_map do |primary|
+        route = Valkey::Route.by_address(primary["ip"], primary["port"].to_i)
+        reply = @client.send_command(Valkey::RequestType::CUSTOM_COMMAND, %w[CLUSTER SHARDS], route: route)
+        reply.flat_map { |shard| Array(Valkey::Utils::Hashify.call(shard)["nodes"]) }
+             .map { |node| Valkey::Utils::Hashify.call(node)["health"] }
       end
     end
 

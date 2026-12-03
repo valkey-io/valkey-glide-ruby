@@ -21,7 +21,6 @@ module FtCreateTests
   end
 
   def test_create_float16_bfloat16_vector
-    skip_unless_search_1_3!
     {
       "FLOAT16" => method(:pack_float16),
       "BFLOAT16" => method(:pack_bfloat16)
@@ -48,7 +47,6 @@ module FtCreateTests
   end
 
   def test_create_filter
-    skip_unless_search_1_3!
     @client.ft_create(@index, [Valkey::Search::NumericField.new("age")],
                       on: :hash, prefixes: [@prefix], filter: "@age > 18")
     @client.hset("#{@prefix}adult", "age", "25")
@@ -61,7 +59,6 @@ module FtCreateTests
   end
 
   def test_create_sortable_unf
-    skip_unless_search_1_3!
     @client.ft_create(@index, [Valkey::Search::TextField.new("title", sortable: true, unf: true)],
                       on: :hash, prefixes: [@prefix])
     info = @client.ft_info(@index)
@@ -82,25 +79,17 @@ module FtCreateTests
   end
 
   def test_create_score_field_in_index_definition
-    skip_unless_search_1_3!
-    legacy = legacy_level?
     @client.ft_create(@index, [Valkey::Search::TextField.new("title")],
                       on: :hash, prefixes: [@prefix], score_field: "boost")
     info = @client.ft_info(@index)
     info = Valkey::Utils::Hashify.call(info) if info.is_a?(Array)
     index_def = info["index_definition"]
     index_def = Valkey::Utils::Hashify.call(index_def) if index_def.is_a?(Array)
-    if legacy
-      refute index_def.key?("score_field")
-      assert_equal "1", index_def["default_score"].to_s
-    else
-      assert_equal "boost", index_def["score_field"]
-      assert index_def.key?("default_score")
-    end
+    assert_equal "boost", index_def["score_field"]
+    assert index_def.key?("default_score")
   end
 
   def test_create_score_field_affects_ranking
-    skip_unless_search_1_3!
     @client.ft_create(@index, [Valkey::Search::TextField.new("title")],
                       on: :hash, prefixes: [@prefix], score_field: "boost")
     @client.hset("#{@prefix}low", "title", "hello world", "boost", "1.0")
@@ -115,7 +104,6 @@ module FtCreateTests
   end
 
   def test_create_no_highlight
-    skip_unless_search_1_3!
     assert_equal "OK", @client.ft_create(@index, [Valkey::Search::TextField.new("title")],
                                          on: :hash, prefixes: [@prefix], no_highlight: true)
   end
@@ -129,7 +117,6 @@ class FtCreateClusterTest < Helper::SearchModuleClusterCase
   include FtCreateTests
 
   def test_multi_shard_no_hashtag
-    skip_unless_search_1_3!
     @index = index = "modules_ft_create_multishard_#{SecureRandom.hex(6)}"
     @client.ft_create(index, [Valkey::Search::TextField.new("title")], on: :hash, prefixes: ["#{index}:"])
     shards = cluster_shards

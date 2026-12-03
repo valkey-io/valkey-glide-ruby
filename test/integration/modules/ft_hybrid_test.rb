@@ -4,7 +4,6 @@ require "test_helper"
 
 module FtHybridTests
   def test_hybrid_basic_query
-    skip_unless_search_1_3!
     create_hybrid_index(@client, @index, @prefix)
     result = @client.ft_hybrid(
       @index,
@@ -18,7 +17,6 @@ module FtHybridTests
   end
 
   def test_hybrid_filter_immediately_after_vsim_arm_is_not_claimed_as_vsim_prefilter
-    skip_unless_search_1_3!
     create_hybrid_index(@client, @index, @prefix)
 
     rows = @client.ft_hybrid(
@@ -32,7 +30,6 @@ module FtHybridTests
   end
 
   def test_hybrid_combine_methods_fuse_results
-    skip_unless_search_1_3!
     create_hybrid_index(@client, @index, @prefix)
 
     linear_text = @client.ft_hybrid(
@@ -53,7 +50,6 @@ module FtHybridTests
   end
 
   def test_hybrid_vector_inline_bytes_and_param_reference
-    skip_unless_search_1_3!
     create_hybrid_index(@client, @index, @prefix)
     vec = [10.0, 10.0].pack("f*")
 
@@ -75,7 +71,6 @@ module FtHybridTests
   end
 
   def test_hybrid_vsim_filter_with_policy
-    skip_unless_search_1_3!
     create_hybrid_index(@client, @index, @prefix)
     %w[ADHOC BATCHES].each do |policy|
       result = @client.ft_hybrid(
@@ -92,7 +87,6 @@ module FtHybridTests
   end
 
   def test_hybrid_per_arm_and_combine_yield_score_as_columns
-    skip_unless_search_1_3!
     create_hybrid_index(@client, @index, @prefix)
     result = @client.ft_hybrid(
       @index,
@@ -112,7 +106,6 @@ module FtHybridTests
   end
 
   def test_hybrid_without_k_uses_engine_default
-    skip_unless_search_1_3!
     index = "#{@index}_defaultk"
     prefix = "#{@prefix}defaultk:"
     @client.ft_create(index,
@@ -128,7 +121,6 @@ module FtHybridTests
   end
 
   def test_hybrid_localonly_accepted
-    skip_unless_search_1_3!
     create_hybrid_index(@client, @index, @prefix)
     result = @client.ft_hybrid(
       @index, Valkey::Search::HybridSearchArm.new("hello"),
@@ -139,7 +131,6 @@ module FtHybridTests
   end
 
   def test_hybrid_inside_multi_exec_rejected
-    skip_unless_search_1_3!
     create_hybrid_index(@client, @index, @prefix)
     err = assert_raises(ArgumentError) do
       @client.multi do |tx|
@@ -151,7 +142,6 @@ module FtHybridTests
   end
 
   def test_hybrid_vsim_range_rejected
-    skip_unless_search_1_3!
     create_hybrid_index(@client, @index, @prefix)
     blob = [1.0, 2.0].pack("f*")
     err = assert_raises(Valkey::CommandError) do
@@ -172,7 +162,6 @@ class FtHybridClusterTest < Helper::SearchModuleClusterCase
   include FtHybridTests
 
   def test_hybrid_with_cursor_prefer_replica_client_paged_to_exhaustion
-    skip_unless_search_1_3!
     create_hybrid_index(@client, @index, @prefix)
 
     prefer_replica = Valkey.new(cluster_mode: true, nodes: Helper::ModuleClient.cluster_addresses,
