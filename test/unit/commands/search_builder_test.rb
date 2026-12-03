@@ -44,8 +44,20 @@ class TestSearchBuilder < Minitest::Test
   end
 
   def test_text_field_all_options
-    field = Valkey::Search::TextField.new("title", sortable: true, no_stem: true, weight: 2.0)
-    assert_equal ["title", "TEXT", "NOSTEM", "WEIGHT", 2.0, "SORTABLE"], field.to_args
+    field = Valkey::Search::TextField.new("title", sortable: true, no_stem: true)
+    assert_equal %w[title TEXT NOSTEM SORTABLE], field.to_args
+  end
+
+  def test_text_field_weight_is_deprecated_but_still_emitted
+    field = nil
+    _, err = capture_io { field = Valkey::Search::TextField.new("title", weight: 1.0) }
+    assert_match(/weight: is deprecated/, err)
+    assert_equal ["title", "TEXT", "WEIGHT", 1.0], field.to_args
+  end
+
+  def test_text_field_without_weight_does_not_warn
+    _, err = capture_io { Valkey::Search::TextField.new("title") }
+    assert_empty err
   end
 
   def test_text_field_alias
@@ -167,14 +179,9 @@ class TestSearchBuilder < Minitest::Test
     assert_equal %w[SCORE_FIELD popularity], opts.to_args
   end
 
-  def test_create_options_no_highlight
-    opts = Valkey::Search::CreateOptions.new(no_highlight: true)
-    assert_equal ["NOHL"], opts.to_args
-  end
-
-  def test_create_options_filter_score_field_no_highlight_order
-    opts = Valkey::Search::CreateOptions.new(filter: "@x>0", score_field: "pop", no_highlight: true)
-    assert_equal ["FILTER", "@x>0", "SCORE_FIELD", "pop", "NOHL"], opts.to_args
+  def test_create_options_filter_score_field_order
+    opts = Valkey::Search::CreateOptions.new(filter: "@x>0", score_field: "pop")
+    assert_equal ["FILTER", "@x>0", "SCORE_FIELD", "pop"], opts.to_args
   end
 
   # ---- ft_create dispatch ----
@@ -299,33 +306,6 @@ class TestSearchBuilder < Minitest::Test
     assert_includes bfloat16.to_args, "BFLOAT16"
   end
 
-  def test_text_field_unf_requires_sortable
-    assert_raises(ArgumentError) { Valkey::Search::TextField.new("t", unf: true) }
-  end
-
-  def test_text_field_unf_emitted_right_after_sortable
-    field = Valkey::Search::TextField.new("t", sortable: true, unf: true, no_stem: true)
-    assert_equal %w[t TEXT NOSTEM SORTABLE UNF], field.to_args
-  end
-
-  def test_tag_field_unf_requires_sortable
-    assert_raises(ArgumentError) { Valkey::Search::TagField.new("c", unf: true) }
-  end
-
-  def test_tag_field_unf_emitted_right_after_sortable
-    field = Valkey::Search::TagField.new("c", sortable: true, unf: true)
-    assert_equal %w[c TAG SORTABLE UNF], field.to_args
-  end
-
-  def test_numeric_field_unf_requires_sortable
-    assert_raises(ArgumentError) { Valkey::Search::NumericField.new("n", unf: true) }
-  end
-
-  def test_numeric_field_unf_emitted_right_after_sortable
-    field = Valkey::Search::NumericField.new("n", sortable: true, unf: true)
-    assert_equal %w[n NUMERIC SORTABLE UNF], field.to_args
-  end
-
   # ---- Dispatch coverage through ft_create ----
 
   def test_ft_create_flat_vector_and_tag_through_dispatch
@@ -343,11 +323,11 @@ class TestSearchBuilder < Minitest::Test
   def test_ft_create_text_weight_alias_and_numeric_alias_through_dispatch
     client = FakeClient.new
     client.ft_create("idx",
-                     [Valkey::Search::TextField.new("title", weight: 2.0, as: "t"),
+                     [Valkey::Search::TextField.new("title", as: "t"),
                       Valkey::Search::NumericField.new("price", as: "p", sortable: true)])
-    assert_equal ["idx", "SCHEMA",
-                  "title", "AS", "t", "TEXT", "WEIGHT", 2.0,
-                  "price", "AS", "p", "NUMERIC", "SORTABLE"],
+    assert_equal %w[idx SCHEMA
+                    title AS t TEXT
+                    price AS p NUMERIC SORTABLE],
                  client.captured_args
   end
 

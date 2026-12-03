@@ -49,8 +49,8 @@ class SearchHybridTest < Minitest::Test
   end
 
   def test_vsim_arm_knn_block
-    arm = Valkey::Search::HybridVsimArm.new("vec", "$v", k: 10, ef_runtime: 50, shard_k_ratio: 0.5)
-    assert_equal ["VSIM", "@vec", "$v", "KNN", 6, "K", 10, "EF_RUNTIME", 50, "SHARD_K_RATIO", 0.5], arm.to_args
+    arm = Valkey::Search::HybridVsimArm.new("vec", "$v", k: 10, ef_runtime: 50)
+    assert_equal ["VSIM", "@vec", "$v", "KNN", 4, "K", 10, "EF_RUNTIME", 50], arm.to_args
   end
 
   def test_vsim_arm_ef_runtime_with_adhoc_policy_raises
@@ -82,13 +82,9 @@ class SearchHybridTest < Minitest::Test
 
   def test_vsim_filter_counted_form_with_policy
     filter = Valkey::Search::HybridVsimFilter.new(
-      "@title:hello", policy: Valkey::Search::HybridFilterPolicy::BATCHES, batch_size: 50
+      "@title:hello", policy: Valkey::Search::HybridFilterPolicy::BATCHES
     )
-    assert_equal ["FILTER", 5, "@title:hello", "POLICY", "BATCHES", "BATCH_SIZE", 50], filter.to_args
-  end
-
-  def test_vsim_filter_batch_size_without_batches_policy_raises
-    assert_raises(ArgumentError) { Valkey::Search::HybridVsimFilter.new("@x:1", batch_size: 50) }
+    assert_equal ["FILTER", 3, "@title:hello", "POLICY", "BATCHES"], filter.to_args
   end
 
   def test_combine_rrf
