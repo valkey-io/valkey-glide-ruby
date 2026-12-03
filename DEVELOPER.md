@@ -79,18 +79,16 @@ python3 valkey-glide/utils/cluster_manager.py --tls stop --prefix tls-standalone
 
 ### Module Tests (optional)
 
-`rake test:modules` (`test/integration/modules/`) runs the valkey-search `FT.*` tests against Docker containers from the `valkey-bundle` image, which ships the Search, JSON, Bloom, and LDAP modules. Start them with the submodule's `start-valkey-docker-modules.sh`, the same script CI uses, with the image and Search settings from the `module-tests` job in `.github/workflows/ci.yml`. It starts a standalone server (`:6389`) and a 6-node cluster (`:8001`-`8006`) and writes their endpoints to `valkey-glide/.module-ci-local-scratch/endpoints.env`.
+`rake test:modules` (`test/integration/modules/`) runs the valkey-search `FT.*` tests against Docker containers from the `valkey-bundle` image, which ships the Search, JSON, Bloom, and LDAP modules.
 
-It needs Docker and `valkey-cli` on `PATH`. On macOS, enable host networking in Docker Desktop (Settings > Resources > Network > "Enable host networking"); without it the containers start but their ports are unreachable.
+CI starts them with the shared `.github/actions/start-valkey-docker` action from the `valkey-glide` submodule, as in the `module-tests` job in `.github/workflows/ci.yml`. The job passes the action the `engine-version` and `image` inputs (`valkey/valkey-bundle:9.2.0`) and sets `SEARCH_MODULE_ARGS: "--emulate-release 1.3.0"` in the step's `env`. The action starts a standalone server (`:6389`) and a 6-node cluster (`:8001`-`8006`) and exports `MODULES_STANDALONE_ENDPOINT` and `MODULES_CLUSTER_ENDPOINTS` for the later steps.
+
+To run the suite locally, start equivalent servers from that image yourself with the Search module's `--emulate-release 1.3.0` argument, then point the suite at them. It needs Docker. On macOS, enable host networking in Docker Desktop (Settings > Resources > Network > "Enable host networking"); without it the containers start but their ports are unreachable.
 
 ```bash
-IMAGE=valkey/valkey-bundle:9.2.0 ENGINE_VERSION=9.2 SEARCH_MODULE_ARGS="--emulate-release 1.3.0" \
-  valkey-glide/utils/start-valkey-docker-modules.sh
-source valkey-glide/.module-ci-local-scratch/endpoints.env
+export MODULES_STANDALONE_ENDPOINT=127.0.0.1:6389
+export MODULES_CLUSTER_ENDPOINTS=127.0.0.1:8001,127.0.0.1:8002,127.0.0.1:8003,127.0.0.1:8004,127.0.0.1:8005,127.0.0.1:8006
 bundle exec rake test:modules
-
-# Stop the containers when done
-docker rm -f valkey-modules-standalone valkey-modules-cluster-{8001..8006}
 ```
 
 The suite requires Search 1.3 with `search.emulate-release` 1.3.0. A preflight (`rake test:modules_preflight`, run automatically by `test:modules`) checks every server once and aborts before any test if either is older.

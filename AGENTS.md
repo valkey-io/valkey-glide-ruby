@@ -123,7 +123,7 @@ RUBYOPT="-I$(pwd)/lib" ruby -r valkey -e 'p Valkey.new.ping'
 | `test:standalone` | Standalone Valkey/Redis on `localhost:6379` (DB 15) |
 | `test:cluster` | 6-node cluster on `127.0.0.1:7000`-`7005` (auto-started by the suite) |
 | SSL tests | TLS Valkey on port `6380` + `export TLS_CERT_DIR=...` (or `SKIP_TLS_TESTS=true`) |
-| Module tests (`test:modules`) | Docker module servers from `valkey-glide/utils/start-valkey-docker-modules.sh` with Search 1.3 (see Module Tests in `DEVELOPER.md`) |
+| Module tests (`test:modules`) | Docker module servers, started in CI by the shared `.github/actions/start-valkey-docker` action, with Search 1.3 (see Module Tests in `DEVELOPER.md`) |
 
 ### Managing Test Servers
 
