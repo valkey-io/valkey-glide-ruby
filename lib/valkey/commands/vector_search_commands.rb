@@ -167,7 +167,7 @@ class Valkey
       #           reducers: [Valkey::Search::Reducer.count(as: "count")]),
       #         Valkey::Search::SortBy.new("@count", :desc),
       #         Valkey::Search::Limit.new(0, 10),
-      #       ], dialect: 2)
+      #       ])
       #
       # A bare `"*"` query (no filter) is version-dependent: rejected with
       # "Invalid query string syntax" on module builds before

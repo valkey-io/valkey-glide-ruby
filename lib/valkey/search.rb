@@ -9,7 +9,12 @@ class Valkey
     SHARD_SCOPES = { all_shards: "ALLSHARDS", some_shards: "SOMESHARDS" }.freeze
     # Cluster consistency flags shared by SEARCH/AGGREGATE/INFO.
     CONSISTENCY = { consistent: "CONSISTENT", inconsistent: "INCONSISTENT" }.freeze
+    # TODO: Remove DIALECTS in the next major release (#469).
+
     # Query dialects accepted by Valkey-native search (only DIALECT 2).
+    #
+    # @deprecated Will be removed in the next major release with the `dialect:`
+    #   options: valkey-search supports only DIALECT 2, which is also the default.
     DIALECTS = [2].freeze
     # FT.AGGREGATE REDUCE functions with a {Reducer} class method. Not
     # enforced as a closed set — {Reducer.new} accepts any function name so a
@@ -49,6 +54,21 @@ class Valkey
       end
     end
 
+    # Emit a deprecation warning attributed to the first caller outside the
+    # gem, so it points at user code whether the option was passed to a
+    # builder directly or as a keyword argument to a command method.
+    #
+    # @param [String] message - the deprecation message
+    #
+    # @return [void]
+    #
+    # @api private
+    def self.warn_deprecated(message)
+      library_root = File.expand_path("..", __dir__)
+      uplevel = caller_locations(0).index { |location| !location.absolute_path.to_s.start_with?(library_root) }
+      warn(message, uplevel: uplevel)
+    end
+
     # Validate a DIALECT value against the Valkey-native supported set.
     #
     # @param [Integer, nil] dialect - requested dialect (nil emits nothing)
@@ -56,7 +76,11 @@ class Valkey
     # @return [Integer, nil] the validated dialect
     #
     # @raise [ArgumentError] when the dialect is unsupported
+    #
+    # @deprecated Will be removed in the next major release with the `dialect:`
+    #   options: valkey-search supports only DIALECT 2, which is also the default.
     def self.normalize_dialect(dialect)
+      # TODO: Remove normalize_dialect in the next major release (#469).
       return nil if dialect.nil?
       return dialect if DIALECTS.include?(dialect)
 

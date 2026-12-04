@@ -44,8 +44,22 @@ class TestSearchBuilder < Minitest::Test
   end
 
   def test_text_field_all_options
-    field = Valkey::Search::TextField.new("title", sortable: true, no_stem: true)
-    assert_equal %w[title TEXT NOSTEM SORTABLE], field.to_args
+    field = Valkey::Search::TextField.new("title", no_stem: true)
+    assert_equal %w[title TEXT NOSTEM], field.to_args
+  end
+
+  def test_text_field_sortable_is_deprecated_but_still_emitted
+    field = nil
+    _, err = capture_io { field = Valkey::Search::TextField.new("title", sortable: true) }
+    assert_match(/TextField sortable: is deprecated/, err)
+    assert_equal %w[title TEXT SORTABLE], field.to_args
+  end
+
+  def test_text_field_without_sortable_does_not_warn
+    _, err = capture_io { Valkey::Search::TextField.new("title") }
+    assert_empty err
+    _, err = capture_io { Valkey::Search::TextField.new("title", sortable: false) }
+    assert_empty err
   end
 
   def test_text_field_weight_is_deprecated_but_still_emitted
@@ -66,8 +80,22 @@ class TestSearchBuilder < Minitest::Test
   end
 
   def test_tag_field
-    field = Valkey::Search::TagField.new("category", separator: ",", case_sensitive: true, sortable: true)
-    assert_equal ["category", "TAG", "SEPARATOR", ",", "CASESENSITIVE", "SORTABLE"], field.to_args
+    field = Valkey::Search::TagField.new("category", separator: ",", case_sensitive: true)
+    assert_equal ["category", "TAG", "SEPARATOR", ",", "CASESENSITIVE"], field.to_args
+  end
+
+  def test_tag_field_sortable_is_deprecated_but_still_emitted
+    field = nil
+    _, err = capture_io { field = Valkey::Search::TagField.new("category", sortable: true) }
+    assert_match(/TagField sortable: is deprecated/, err)
+    assert_equal %w[category TAG SORTABLE], field.to_args
+  end
+
+  def test_tag_field_without_sortable_does_not_warn
+    _, err = capture_io { Valkey::Search::TagField.new("category") }
+    assert_empty err
+    _, err = capture_io { Valkey::Search::TagField.new("category", sortable: false) }
+    assert_empty err
   end
 
   def test_tag_field_defaults
@@ -75,9 +103,21 @@ class TestSearchBuilder < Minitest::Test
   end
 
   def test_numeric_field
-    assert_equal %w[price NUMERIC SORTABLE],
-                 Valkey::Search::NumericField.new("price", sortable: true).to_args
     assert_equal %w[price NUMERIC], Valkey::Search::NumericField.new("price").to_args
+  end
+
+  def test_numeric_field_sortable_is_deprecated_but_still_emitted
+    field = nil
+    _, err = capture_io { field = Valkey::Search::NumericField.new("price", sortable: true) }
+    assert_match(/NumericField sortable: is deprecated/, err)
+    assert_equal %w[price NUMERIC SORTABLE], field.to_args
+  end
+
+  def test_numeric_field_without_sortable_does_not_warn
+    _, err = capture_io { Valkey::Search::NumericField.new("price") }
+    assert_empty err
+    _, err = capture_io { Valkey::Search::NumericField.new("price", sortable: false) }
+    assert_empty err
   end
 
   def test_vector_field_flat
@@ -189,13 +229,13 @@ class TestSearchBuilder < Minitest::Test
   def test_ft_create_builder_with_kwargs_options
     client = FakeClient.new
     result = client.ft_create("idx",
-                              [Valkey::Search::TextField.new("title", sortable: true),
+                              [Valkey::Search::TextField.new("title"),
                                Valkey::Search::NumericField.new("price")],
                               on: :hash, prefixes: ["doc:"])
     assert_equal "OK", result
     assert_equal Valkey::RequestType::FT_CREATE, client.captured_type
     assert_equal ["idx", "ON", "HASH", "PREFIX", 1, "doc:",
-                  "SCHEMA", "title", "TEXT", "SORTABLE", "price", "NUMERIC"], client.captured_args
+                  "SCHEMA", "title", "TEXT", "price", "NUMERIC"], client.captured_args
   end
 
   def test_ft_create_builder_with_positional_options_object
@@ -324,10 +364,10 @@ class TestSearchBuilder < Minitest::Test
     client = FakeClient.new
     client.ft_create("idx",
                      [Valkey::Search::TextField.new("title", as: "t"),
-                      Valkey::Search::NumericField.new("price", as: "p", sortable: true)])
+                      Valkey::Search::NumericField.new("price", as: "p")])
     assert_equal %w[idx SCHEMA
                     title AS t TEXT
-                    price AS p NUMERIC SORTABLE],
+                    price AS p NUMERIC],
                  client.captured_args
   end
 

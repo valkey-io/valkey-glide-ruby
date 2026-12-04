@@ -54,8 +54,8 @@ module FtSearchTests
   def test_with_scores_and_withsortkeys_combined_shape
     @client.ft_create(
       @index,
-      [Valkey::Search::TextField.new("title", sortable: true),
-       Valkey::Search::NumericField.new("price", sortable: true)],
+      [Valkey::Search::TextField.new("title"),
+       Valkey::Search::NumericField.new("price")],
       on: :hash, prefixes: [@prefix]
     )
     @client.hset("#{@prefix}1", "title", "hello", "price", "10")
@@ -106,7 +106,7 @@ class FtSearchStandaloneTest < Helper::SearchModuleStandaloneCase
   include FtSearchTests
 
   def test_search_limit_pagination
-    @client.ft_create(@index, [Valkey::Search::NumericField.new("n", sortable: true)], on: :hash, prefixes: [@prefix])
+    @client.ft_create(@index, [Valkey::Search::NumericField.new("n")], on: :hash, prefixes: [@prefix])
     (1..10).each { |i| @client.hset("#{@prefix}d#{i}", "n", i.to_s) }
     poll_until_indexed(@client, @index, 10)
 

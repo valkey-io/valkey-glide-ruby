@@ -206,9 +206,8 @@ class TestSearchAggregate < Minitest::Test
   end
 
   def test_aggregate_options_top_level_before_clauses
-    opts = S::AggregateOptions.new(verbatim: true, dialect: 2,
-                                   clauses: [S::Filter.new("@x > 1")])
-    assert_equal ["VERBATIM", "DIALECT", 2, "FILTER", "@x > 1"], opts.to_args
+    opts = S::AggregateOptions.new(verbatim: true, clauses: [S::Filter.new("@x > 1")])
+    assert_equal ["VERBATIM", "FILTER", "@x > 1"], opts.to_args
   end
 
   def test_aggregate_options_load_fields
@@ -241,6 +240,18 @@ class TestSearchAggregate < Minitest::Test
     assert_raises(ArgumentError) { S::AggregateOptions.new(consistency: :consistent) }
   end
 
+  def test_aggregate_options_dialect_is_deprecated
+    _, err = capture_io { S::AggregateOptions.new(dialect: 2) }
+    assert_match(/AggregateOptions dialect: is deprecated/, err)
+  end
+
+  def test_aggregate_options_without_dialect_does_not_warn
+    _, err = capture_io { S::AggregateOptions.new }
+    assert_empty err
+    _, err = capture_io { S::AggregateOptions.new(dialect: nil) }
+    assert_empty err
+  end
+
   def test_aggregate_options_rejects_bad_dialect
     err = assert_raises(ArgumentError) { S::AggregateOptions.new(dialect: 3) }
     assert_match(/unsupported dialect/, err.message)
@@ -262,8 +273,11 @@ class TestSearchAggregate < Minitest::Test
   end
 
   def test_aggregate_options_dialect_scoring_cursor_order
-    opts = S::AggregateOptions.new(dialect: 2, add_scores: true,
-                                   with_cursor: S::WithCursor.new(count: 1))
+    opts = nil
+    capture_io do
+      opts = S::AggregateOptions.new(dialect: 2, add_scores: true,
+                                     with_cursor: S::WithCursor.new(count: 1))
+    end
     assert_equal ["DIALECT", 2, "ADDSCORES", "WITHCURSOR", "COUNT", 1], opts.to_args
   end
 

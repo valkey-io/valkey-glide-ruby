@@ -258,8 +258,8 @@ module Lint
 
       with_db0 do
         result = r.ft_create(TEST_INDEX,
-                             [Valkey::Search::TextField.new("title", sortable: true),
-                              Valkey::Search::NumericField.new("price", sortable: true)])
+                             [Valkey::Search::TextField.new("title"),
+                              Valkey::Search::NumericField.new("price")])
         assert_equal "OK", result
         assert_includes r.ft_list, TEST_INDEX, "Index should exist after builder create"
       end
@@ -425,7 +425,7 @@ module Lint
       with_db0 do
         r.ft_create(TEST_INDEX,
                     [Valkey::Search::TextField.new("title"),
-                     Valkey::Search::NumericField.new("price", sortable: true)],
+                     Valkey::Search::NumericField.new("price")],
                     on: :hash, prefixes: ["doc:"])
         # Seed in descending price order so the *unsorted* reply order is wrong.
         # With only two ascending-by-accident documents, `assert_equal prices.sort,
@@ -466,7 +466,7 @@ module Lint
 
         query_vec = [1.0, 0.0, 0.0, 0.0].pack("f*")
         result = r.ft_search(TEST_INDEX, "*=>[KNN 2 @embedding $vec]",
-                             params: { vec: query_vec }, dialect: 2)
+                             params: { vec: query_vec })
         assert_instance_of Valkey::Search::SearchResult, result
         # KNN 2 over two indexed vectors must return both, and the nearest neighbour
         # must be doc:1 (identical to the query vector). Asserting order pins the
@@ -521,7 +521,8 @@ module Lint
         r.send_command(Valkey::RequestType::HSET, ["doc:1", "title", "hello"])
         sleep 0.1
 
-        result = r.ft_search(TEST_INDEX, "hello", dialect: 2)
+        result = nil
+        capture_io { result = r.ft_search(TEST_INDEX, "hello", dialect: 2) }
         assert_instance_of Valkey::Search::SearchResult, result
         assert_equal 1, result.total_results
       end
@@ -543,7 +544,7 @@ module Lint
     def seed_products_for_aggregate
       r.ft_create(TEST_INDEX,
                   [Valkey::Search::TagField.new("category"),
-                   Valkey::Search::NumericField.new("price", sortable: true)],
+                   Valkey::Search::NumericField.new("price")],
                   on: :hash, prefixes: ["product:"])
       r.send_command(Valkey::RequestType::HSET, ["product:1", "category", "electronics", "price", "100"])
       r.send_command(Valkey::RequestType::HSET, ["product:2", "category", "electronics", "price", "200"])
@@ -574,7 +575,7 @@ module Lint
                                        Valkey::Search::Reducer.sum("@price", as: "total")
                                      ]
                                    )
-                                 ], dialect: 2)
+                                 ])
         # glide-core normalizes FT.AGGREGATE into an Array of Hash rows.
         rows = aggregate_rows(results)
         assert_equal 2, rows.length, "two seeded categories should group into two rows"
@@ -621,7 +622,7 @@ module Lint
                              ["@category"],
                              reducers: [Valkey::Search::Reducer.count(as: "count")]
                            )
-                         ], dialect: 2)
+                         ])
         )
         as_hash = ->(rows) { rows.to_h { |h| [h["category"], Integer(h["count"])] } }
 
@@ -634,7 +635,7 @@ module Lint
                                ["@category"],
                                reducers: [Valkey::Search::Reducer.count(as: "count")]
                              )
-                           ], dialect: 2)
+                           ])
           )
         rescue Valkey::CommandError => e
           # Older module builds reject the bare wildcard outright. That is a
@@ -674,7 +675,7 @@ module Lint
                                      reducers: [Valkey::Search::Reducer.sum("@price", as: "total")]
                                    ),
                                    Valkey::Search::SortBy.new({ "@total" => :desc }, max: 1)
-                                 ], dialect: 2)
+                                 ])
         rows = aggregate_rows(results)
         assert_equal 1, rows.length, "SORTBY MAX 1 should window output to one row"
         assert(rows.all? { |h| h.key?("total") }, "SUM reducer alias should survive SORTBY")
@@ -705,7 +706,7 @@ module Lint
                              ["@category"], reducers: [Valkey::Search::Reducer.sum("@price", as: "total")]
                            ),
                            Valkey::Search::Filter.new("@total > 100")
-                         ], dialect: 2)
+                         ])
         )
         dropped = aggregate_rows(
           r.ft_aggregate(TEST_INDEX, "@price:[0 +inf]",
@@ -715,7 +716,7 @@ module Lint
                              ["@category"], reducers: [Valkey::Search::Reducer.sum("@price", as: "total")]
                            ),
                            Valkey::Search::Filter.new("@total > 1000")
-                         ], dialect: 2)
+                         ])
         )
         assert_equal 1, kept.length, "FILTER @total > 100 should keep only the electronics group"
         assert_equal 300, Integer(kept.first["total"])
@@ -740,7 +741,7 @@ module Lint
                                      reducers: [Valkey::Search::Reducer.sum("@price", as: "total")]
                                    ),
                                    Valkey::Search::Apply.new("@total * 2", as: "double_total")
-                                 ], dialect: 2)
+                                 ])
         rows = aggregate_rows(results)
         assert_equal 2, rows.length, "APPLY should preserve both grouped rows"
         assert(rows.all? { |h| h.key?("double_total") }, "APPLY should add double_total to every row")
@@ -775,7 +776,7 @@ module Lint
                                        ["@category"],
                                        reducers: [Valkey::Search::Reducer.count(as: "count")]
                                      )
-                                   ], dialect: 2)
+                                   ])
         assert_equal 2, aggregate_rows(unlimited).length,
                      "two seeded categories should group into two rows without LIMIT"
 
@@ -787,7 +788,7 @@ module Lint
                                      reducers: [Valkey::Search::Reducer.count(as: "count")]
                                    ),
                                    Valkey::Search::Limit.new(0, 1)
-                                 ], dialect: 2)
+                                 ])
         rows = aggregate_rows(results)
         assert_equal 1, rows.length, "LIMIT 0 1 should return exactly one row"
       end

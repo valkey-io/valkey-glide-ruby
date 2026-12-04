@@ -7,7 +7,7 @@ class Valkey
     #
     # @example
     #   Valkey::Search::SearchOptions.new(limit: { offset: 0, count: 10 },
-    #     return_fields: ["title", { name: "loc", as: "location" }], dialect: 2)
+    #     return_fields: ["title", { name: "loc", as: "location" }])
     #
     # @see https://valkey.io/commands/ft.search/
     class SearchOptions
@@ -30,7 +30,8 @@ class Valkey
       # @param [Boolean] verbatim - emit VERBATIM
       # @param [Boolean] in_order - emit INORDER
       # @param [Integer, nil] slop - emit `SLOP <n>`
-      # @param [Integer, nil] dialect - emit `DIALECT <n>`
+      # @param [Integer, nil] dialect - emit `DIALECT <n>`. Deprecated and will be removed in the
+      #   next major release: valkey-search supports only DIALECT 2, which is also the default.
       # @param [Integer, nil] timeout - emit `TIMEOUT <ms>`
       # @param [Symbol, nil] shard_scope - :all_shards or :some_shards
       # @param [Symbol, nil] consistency - :consistent or :inconsistent
@@ -75,7 +76,11 @@ class Valkey
         @verbatim = verbatim
         @in_order = in_order
         @slop = slop
+        # TODO: Remove dialect: in the next major release (#469).
         @dialect = Search.normalize_dialect(dialect)
+        unless dialect.nil?
+          Search.warn_deprecated("SearchOptions dialect: is deprecated and will be removed in the next major release")
+        end
         @timeout = timeout
         @shard_scope = shard_scope.nil? ? nil : Search.lookup_token(Search::SHARD_SCOPES, shard_scope, "shard scope")
         @consistency = consistency.nil? ? nil : Search.lookup_token(Search::CONSISTENCY, consistency, "consistency")

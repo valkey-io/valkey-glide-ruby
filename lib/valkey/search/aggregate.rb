@@ -292,8 +292,7 @@ class Valkey
     #         reducers: [Valkey::Search::Reducer.count(as: "total")]),
     #       Valkey::Search::SortBy.new("@total", :desc),
     #       Valkey::Search::Limit.new(0, 10),
-    #     ],
-    #     dialect: 2)
+    #     ])
     #
     # @see https://valkey.io/commands/ft.aggregate/
     class AggregateOptions
@@ -308,7 +307,8 @@ class Valkey
       # @param [Boolean] verbatim - emit VERBATIM
       # @param [Boolean] in_order - emit INORDER
       # @param [Integer, nil] slop - emit `SLOP <n>`
-      # @param [Integer, nil] dialect - emit `DIALECT <n>` (only 2 is valid)
+      # @param [Integer, nil] dialect - emit `DIALECT <n>`. Deprecated and will be removed in the
+      #   next major release: valkey-search supports only DIALECT 2, which is also the default.
       # @param [Integer, nil] timeout - emit `TIMEOUT <ms>`
       # @param [Boolean] add_scores - exposes the relevance score as a
       #   pipeline field named `__score` (valkey-search 1.3.0). `__score`
@@ -335,7 +335,12 @@ class Valkey
         @verbatim = verbatim
         @in_order = in_order
         @slop = slop
+        # TODO: Remove dialect: in the next major release (#469).
         @dialect = Search.normalize_dialect(dialect)
+        unless dialect.nil?
+          Search.warn_deprecated("AggregateOptions dialect: is deprecated and will be removed in the next " \
+                                 "major release")
+        end
         @timeout = timeout
         @add_scores = add_scores
         @with_cursor = with_cursor
