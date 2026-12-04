@@ -399,7 +399,14 @@ module Lint
     end
 
     def test_wait
-      assert_equal r.wait(0, 0), 0
+      # WAIT returns the number of replicas that acknowledged prior writes, which
+      # depends on topology and replication timing (0 on a standalone server with
+      # no replicas, up to the replica count otherwise). With numreplicas=0 it
+      # never blocks, so only assert on the reply type and range.
+      reply = r.wait(0, 0)
+
+      assert_kind_of Integer, reply
+      assert_operator reply, :>=, 0
     end
 
     # call/call_v generic-command primitive tests
