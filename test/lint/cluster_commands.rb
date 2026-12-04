@@ -232,14 +232,13 @@ module Lint
       pass "Cluster delslotsrange correctly failed as expected"
     end
 
+    # CLUSTER REPLICATE is routed to a node of the shared test cluster and can
+    # reconfigure or take down that node, which then errors every later test.
+    # So instead of issuing it live, we stub send_command and assert the request.
     def test_cluster_replicate
-      # Test cluster replicate command - make current node a replica
-      # This will fail in normal operation as we can't replicate to invalid node
-      r.cluster_replicate("invalid_master_node_id")
-    rescue Valkey::CommandError => e
-      # Expected to fail with invalid master node ID
-      assert e.message.include?("ERR") || e.message.include?("Unknown")
-      pass "Cluster replicate correctly failed with invalid master ID as expected"
+      request_type, args = capture_cluster_replicate("invalid_master_node_id")
+      assert_equal Valkey::RequestType::CLUSTER_REPLICATE, request_type
+      assert_equal ["invalid_master_node_id"], args
     end
 
     # Destructive tests that should run last to avoid affecting other tests
@@ -350,12 +349,23 @@ module Lint
     end
 
     def test_cluster_replicate_command
-      # Test cluster replicate command - should fail in normal operation
-      r.cluster_replicate("some_master_node_id")
-    rescue Valkey::CommandError => e
-      # Expected to fail with invalid master node ID
-      assert e.message.include?("ERR") || e.message.include?("Unknown")
-      pass "Cluster replicate correctly failed with invalid master ID as expected"
+      # Stubbed for the same reason as test_cluster_replicate
+      request_type, args = capture_cluster_replicate("some_master_node_id")
+      assert_equal Valkey::RequestType::CLUSTER_REPLICATE, request_type
+      assert_equal ["some_master_node_id"], args
+    end
+
+    # Invokes cluster_replicate while intercepting send_command, and returns the
+    # request type and arguments the client would have sent, without issuing a
+    # real CLUSTER REPLICATE against the cluster.
+    def capture_cluster_replicate(node_id)
+      captured = nil
+      recorder = lambda do |request_type, args = [], &_block|
+        captured = [request_type, args]
+        "OK"
+      end
+      r.stub(:send_command, recorder) { r.cluster_replicate(node_id) }
+      captured
     end
 
     def test_cluster_slots_management
