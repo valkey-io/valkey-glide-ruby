@@ -5,7 +5,7 @@ Please make sure you are aware of our contributing guidelines [available
 here](https://github.com/valkey-io/valkey-glide-ruby/blob/main/CONTRIBUTING.md)
 
 The PR title becomes the release notes entry: use `type(scope): description`
-with a lowercase type.
+with a lowercase type. For a breaking change, add `!` after the type or scope.
 
 -->
 
