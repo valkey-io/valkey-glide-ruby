@@ -36,13 +36,13 @@ module FtSearchTests
     assert_equal Set["#{@prefix}1", "#{@prefix}2", "#{@prefix}3"], Set.new(result.documents.map(&:key))
   end
 
-  def test_with_scores_and_scorer
+  def test_with_scores
     create_basic_index(@client, @index, @prefix)
     @client.hset("#{@prefix}1", "title", "hello hello hello world", "price", "1")
     @client.hset("#{@prefix}2", "title", "hello there", "price", "2")
     poll_until_indexed(@client, @index, 2)
 
-    result = @client.ft_search(@index, "hello", with_scores: true, scorer: "BM25STD")
+    result = @client.ft_search(@index, "hello", with_scores: true)
     assert_equal 2, result.total_results
     by_key = result.documents.to_h { |d| [d.key, d] }
     by_key.each_value { |doc| assert_operator doc.score.to_f, :>, 0 }
@@ -70,15 +70,6 @@ module FtSearchTests
       refute_nil doc.sort_key
       assert doc.fields.key?("title")
     end
-  end
-
-  def test_scorer_tfidf_rejected
-    create_basic_index(@client, @index, @prefix)
-    @client.hset("#{@prefix}1", "title", "hello world", "price", "1")
-    poll_until_indexed(@client, @index, 1)
-
-    err = assert_raises(Valkey::CommandError) { @client.ft_search(@index, "hello", with_scores: true, scorer: "TFIDF") }
-    assert_match(/SCORER/, err.message)
   end
 
   def test_count_option_emits_limit_zero_zero_and_returns_total_only

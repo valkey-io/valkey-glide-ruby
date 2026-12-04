@@ -1,7 +1,5 @@
 # frozen_string_literal: true
 
-require "securerandom"
-
 class Valkey
   module Commands
     # Commands for Valkey Search (the FT.* command family): secondary indexing,
@@ -209,15 +207,17 @@ class Valkey
       #
       #     valkey.ft_hybrid("idx",
       #       Valkey::Search::HybridSearchArm.new("hello world"),
-      #       Valkey::Search::HybridVsimArm.new("vec", query_vector_bytes, k: 10))
+      #       Valkey::Search::HybridVsimArm.new("vec", "$query_vector", k: 10),
+      #       params: { "query_vector" => query_vector_bytes })
       #
       #     # With RRF fusion, a LOAD clause and WITHCURSOR paging:
       #     valkey.ft_hybrid("idx",
       #       Valkey::Search::HybridSearchArm.new("hello world", yield_score_as: "ss"),
-      #       Valkey::Search::HybridVsimArm.new("vec", query_vector_bytes, k: 10, yield_score_as: "vs"),
+      #       Valkey::Search::HybridVsimArm.new("vec", "$query_vector", k: 10, yield_score_as: "vs"),
       #       Valkey::Search::HybridOptions.new(
       #         combine: Valkey::Search::HybridCombine.rrf(constant: 60),
       #         load: ["title"],
+      #         params: { "query_vector" => query_vector_bytes },
       #         with_cursor: Valkey::Search::WithCursor.new(count: 10)))
       #
       # ### Limitations
@@ -264,18 +264,9 @@ class Valkey
         options = ft_resolve_options(Valkey::Search::HybridOptions, options, kwargs, label: "ft_hybrid")
         command_args = ["FT.HYBRID", index]
         command_args.concat(search_arm.to_args)
-        generated_vsim_param = nil
-        if vsim_arm.param_reference?
-          command_args.concat(vsim_arm.to_args)
-        else
-          generated_name = "$#{SecureRandom.hex}"
-          generated_vsim_param = { generated_name[1..] => vsim_arm.vector }
-          command_args.concat(vsim_arm.to_args(generated_param_name: generated_name))
-        end
+        command_args.concat(vsim_arm.to_args)
         command_args.concat(options.combine.to_args) if options&.combine
-        command_args.concat(
-          (options || Valkey::Search::HybridOptions.new).to_args(generated_vsim_param: generated_vsim_param)
-        )
+        command_args.concat((options || Valkey::Search::HybridOptions.new).to_args)
         send_command(RequestType::CUSTOM_COMMAND, command_args)
       end
 

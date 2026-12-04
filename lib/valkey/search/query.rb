@@ -45,18 +45,13 @@ class Valkey
       #   with `limit`.
       # @param [Boolean] with_scores - augments the output with each
       #   document's relevance score (valkey-search 1.3.0, emits WITHSCORES)
-      # @param [String, nil] scorer - the scoring function used to rank
-      #   results (valkey-search 1.3.0). `"BM25STD"` is currently the only
-      #   registered value; any other is rejected server-side. Has no
-      #   visible effect unless combined with `with_scores` (or inspected
-      #   indirectly via `sort_by`).
       #
       # @raise [ArgumentError] if count and limit are both set
       def initialize(limit: nil, return_fields: nil, params: nil, sort_by: nil,
                      sort_order: nil, with_sort_keys: false, no_content: false,
                      verbatim: false, in_order: false, slop: nil, dialect: nil,
                      timeout: nil, shard_scope: nil, consistency: nil,
-                     in_keys: nil, count: false, with_scores: false, scorer: nil)
+                     in_keys: nil, count: false, with_scores: false)
         raise ArgumentError, "with_sort_keys requires sort_by" if with_sort_keys && sort_by.nil?
         raise ArgumentError, "sort_order requires sort_by" if !sort_order.nil? && sort_by.nil?
         # The server honors NOCONTENT and silently drops the sort keys, but the
@@ -87,7 +82,6 @@ class Valkey
         @in_keys = in_keys
         @count = count
         @with_scores = with_scores
-        @scorer = scorer
       end
 
       # @return [Array] FT.SEARCH option tokens (after `index query`), in wire order
@@ -107,7 +101,6 @@ class Valkey
         args.push("TIMEOUT", @timeout) unless @timeout.nil?
         args.push("LIMIT", "0", "0") if @count
         args << "WITHSCORES" if @with_scores
-        args.push("SCORER", @scorer) unless @scorer.nil?
         Search.append_cluster_flags(args, @shard_scope, @consistency)
         args
       end

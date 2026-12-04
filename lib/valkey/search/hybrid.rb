@@ -1,16 +1,11 @@
 # frozen_string_literal: true
 
-require "securerandom"
-
 class Valkey
   module Search
-    # Keywords used by the FT.HYBRID command (distinct names from
-    # FT.AGGREGATE where the server registers separate tokens, e.g. SCORER
-    # has the same text but COMBINE/SEARCH/VSIM are HYBRID-only).
+    # Keywords used by the FT.HYBRID command.
     module HybridKeywords
       SEARCH = "SEARCH"
       VSIM = "VSIM"
-      SCORER = "SCORER"
       YIELD_SCORE_AS = "YIELD_SCORE_AS"
       KNN = "KNN"
       K = "K"
@@ -26,9 +21,7 @@ class Valkey
       ALPHA = "ALPHA"
       BETA = "BETA"
       EXPR = "EXPR"
-      LOCALONLY = "LOCALONLY"
       PARAMS = "PARAMS"
-      DIALECT = "DIALECT"
       TIMEOUT = "TIMEOUT"
     end
 
@@ -88,23 +81,19 @@ class Valkey
     # @example
     #   Valkey::Search::HybridSearchArm.new("hello world", yield_score_as: "ss")
     class HybridSearchArm
-      attr_reader :query, :scorer, :yield_score_as
+      attr_reader :query, :yield_score_as
 
       # @param query [String] the text/tag/numeric query
-      # @param scorer [String, nil] the scoring function ("BM25STD" is
-      #   currently the only registered value)
       # @param yield_score_as [String, nil] exposes this arm's score under
       #   the given column name
-      def initialize(query, scorer: nil, yield_score_as: nil)
+      def initialize(query, yield_score_as: nil)
         @query = query
-        @scorer = scorer
         @yield_score_as = yield_score_as
       end
 
       # @return [Array] the SEARCH clause tokens
       def to_args
         args = [HybridKeywords::SEARCH, @query]
-        args.push(HybridKeywords::SCORER, @scorer) unless @scorer.nil?
         args.push(HybridKeywords::YIELD_SCORE_AS, @yield_score_as) unless @yield_score_as.nil?
         args
       end
@@ -113,34 +102,18 @@ class Valkey
     # The VSIM arm of an FT.HYBRID query: a vector similarity search against
     # a vector field, run alongside the SEARCH arm and fused with it.
     #
-    # The query vector can be given two ways:
-    # - As raw bytes (any binary-encoded String, or any non-binary String
-    #   not starting with `$`): the client generates an internal
-    #   `$`-prefixed PARAMS entry and references it on the wire. FT.HYBRID's
-    #   VSIM clause has no wire-level inline vector literal — the parameter
-    #   token must start with `$` or the server rejects it ("VSIM: vector
-    #   parameter must start with '$'").
-    # - As an explicit `$name` String (non-binary encoding): the caller
-    #   manages their own entry in {HybridOptions#params}.
-    #
-    # The decision is made by Ruby type/encoding, never by the vector's
-    # leading byte — see {#param_reference?}. A binary-encoded
-    # (`String#b`/ASCII-8BIT) vector is always raw vector data, even if it
-    # happens to start with the byte `0x24` ("$"); callers passing raw
-    # vector bytes should use `.b` so the encoding alone disambiguates
-    # them from an intentional `$name` reference, matching Python/Go's
-    # bytes-vs-string distinction as closely as Ruby's single String type
-    # allows.
+    # The query vector must be a `$name` reference to an entry in
+    # {HybridOptions#params}; the server rejects an inline vector.
     #
     # @example
-    #   Valkey::Search::HybridVsimArm.new("vec", query_vector_bytes, k: 10)
+    #   Valkey::Search::HybridVsimArm.new("vec", "$query_vector", k: 10)
     class HybridVsimArm
       attr_reader :field, :vector, :k, :ef_runtime, :yield_score_as, :filter
 
       # @param field [String] the vector field's identifier, without the
       #   leading `@` (added automatically)
-      # @param vector [String] the query vector as raw bytes, or an explicit
-      #   `$name` reference String
+      # @param vector [String] a `$name` reference to an entry in
+      #   {HybridOptions#params}
       # @param k [Integer, nil] nearest neighbours to return. Omitting the
       #   whole KNN block (k and ef_runtime both nil) defaults
       #   to 10 server-side.
@@ -167,37 +140,10 @@ class Valkey
         @filter = filter
       end
 
-      # @return [Boolean] true if +vector+ is a `$name` parameter reference
-      #   rather than raw vector bytes requiring a generated PARAMS entry.
-      #   Decided by Ruby type/encoding, never by the vector's leading
-      #   byte: a binary-encoded (ASCII-8BIT) String is always raw vector
-      #   data, even when its first byte happens to be `0x24` ("$") —
-      #   matching Python/Go's bytes-vs-string distinction. Only a String
-      #   whose encoding is NOT binary AND that starts with `$` counts as
-      #   a reference.
-      def param_reference?
-        @vector.is_a?(String) && @vector.encoding != Encoding::ASCII_8BIT && @vector.start_with?("$")
-      end
-
-      # @param generated_param_name [String, nil] the `$`-prefixed name to
-      #   reference when +vector+ is raw bytes rather than an explicit
-      #   `$name` String. Supplied by {Valkey::Commands::VectorSearchCommands#ft_hybrid}.
       # @return [Array] the VSIM clause tokens
-      # @raise [ArgumentError] if vector is raw bytes and no generated name was supplied
-      def to_args(generated_param_name: nil)
-        param_ref =
-          if param_reference?
-            @vector
-          else
-            if generated_param_name.nil?
-              raise ArgumentError,
-                    "generated_param_name is required when vector is raw bytes"
-            end
-
-            generated_param_name
-          end
+      def to_args
         field_ref = "@#{@field}"
-        args = [HybridKeywords::VSIM, field_ref, param_ref]
+        args = [HybridKeywords::VSIM, field_ref, @vector]
         knn_sub_args = []
         knn_sub_args.push(HybridKeywords::K, @k) unless @k.nil?
         knn_sub_args.push(HybridKeywords::EF_RUNTIME, @ef_runtime) unless @ef_runtime.nil?
@@ -327,7 +273,7 @@ class Valkey
     #     with_cursor: Valkey::Search::WithCursor.new(count: 10))
     class HybridOptions
       attr_reader :combine, :load, :clauses, :with_cursor,
-                  :local_only, :timeout, :params, :dialect
+                  :timeout, :params
 
       # @param combine [HybridCombine, nil] controls how the SEARCH and VSIM
       #   arms' scores are fused. If omitted, the server's own default applies.
@@ -350,57 +296,31 @@ class Valkey
       #   valkey-search's `ft_hybrid_parser.cc`). FT.HYBRID also applies its own
       #   default LIMIT of 10 rows when no {Limit} clause is given here.
       # @param with_cursor [WithCursor, nil] requests a paged reply
-      # @param local_only [Boolean] restricts the query to the local shard.
-      #   LOCALONLY is accepted anywhere in the tail before PARAMS but
-      #   rejected ("Unexpected argument `LOCALONLY`") once PARAMS has been
-      #   parsed. `to_args` always emits it before `params` and `clauses`.
       # @param timeout [Integer, nil] overrides the module's timeout, in ms
-      # @param params [Hash, nil] param key/value pairs. Substituted only
-      #   into the VSIM arm's `$name` vector reference and into clause
+      # @param params [Hash, nil] param key/value pairs. Must contain the
+      #   entry named by the VSIM arm's `$name` vector reference. Also
+      #   substituted into clause
       #   expression text (FILTER, APPLY). The SEARCH arm's query text is
       #   not substituted — like FT.SEARCH, a `$name` reference there is
       #   either taken as literal text or rejected, never replaced.
-      # @param dialect [Integer, nil] FT.HYBRID is fixed at dialect 2
-      #   server-side; passing any other value is rejected by the server
       def initialize(combine: nil, load: nil, clauses: nil,
-                     with_cursor: nil, local_only: false, timeout: nil, params: nil, dialect: nil)
+                     with_cursor: nil, timeout: nil, params: nil)
         @combine = combine
         @load = load
         @clauses = clauses
         @with_cursor = with_cursor
-        @local_only = local_only
         @timeout = timeout
         @params = params
-        @dialect = dialect
       end
 
-      def merge_params(generated_vsim_param)
-        merged = @params ? @params.dup : {}
-        generated_vsim_param&.each do |name, value|
-          if merged.key?(name)
-            raise ArgumentError,
-                  "Generated VSIM parameter name #{name.inspect} collides with an entry already " \
-                  "present in params; rename the caller-supplied params entry"
-          end
-          merged[name] = value
-        end
-        merged
-      end
-
-      # @param generated_vsim_param [Hash, nil] an internally generated
-      #   PARAMS entry for a {HybridVsimArm} given raw vector bytes, merged
-      #   with {#params} here. Supplied by {Valkey::Commands::VectorSearchCommands#ft_hybrid};
-      #   not intended to be set directly by callers.
       # @return [Array] the optional arguments for FT.HYBRID's aggregate-suffix tail
-      def to_args(generated_vsim_param: nil)
+      def to_args
         args = []
-        args << HybridKeywords::LOCALONLY if @local_only
         append_load(args)
         args.push(HybridKeywords::TIMEOUT, @timeout) unless @timeout.nil?
-        args.concat(Search.params_to_args(merge_params(generated_vsim_param), params_keyword: HybridKeywords::PARAMS))
+        args.concat(Search.params_to_args(@params, params_keyword: HybridKeywords::PARAMS))
         @clauses&.each { |clause| args.concat(clause.to_args) }
         args.concat(@with_cursor.to_args) unless @with_cursor.nil?
-        args.push(HybridKeywords::DIALECT, @dialect) unless @dialect.nil?
         args
       end
 

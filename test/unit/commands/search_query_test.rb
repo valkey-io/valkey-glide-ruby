@@ -135,16 +135,6 @@ class TestSearchQuery < Minitest::Test
     assert_equal ["WITHSCORES"], opts.to_args
   end
 
-  def test_scorer
-    opts = Valkey::Search::SearchOptions.new(scorer: "BM25STD")
-    assert_equal %w[SCORER BM25STD], opts.to_args
-  end
-
-  def test_with_scores_and_scorer_order
-    opts = Valkey::Search::SearchOptions.new(limit: [0, 10], with_scores: true, scorer: "BM25STD")
-    assert_equal ["LIMIT", 0, 10, "WITHSCORES", "SCORER", "BM25STD"], opts.to_args
-  end
-
   def test_full_option_order
     opts = Valkey::Search::SearchOptions.new(
       no_content: false, verbatim: true, in_order: true, slop: 1,
