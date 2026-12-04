@@ -94,10 +94,10 @@ class TestSearchQuery < Minitest::Test
   def test_flags_and_scalars
     opts = Valkey::Search::SearchOptions.new(
       no_content: true, verbatim: true, in_order: true, slop: 2,
-      sort_by: "price", dialect: 2, timeout: 500
+      sort_by: "price", timeout: 500
     )
     assert_equal ["NOCONTENT", "VERBATIM", "INORDER", "SLOP", 2,
-                  "SORTBY", "price", "DIALECT", 2, "TIMEOUT", 500],
+                  "SORTBY", "price", "TIMEOUT", 500],
                  opts.to_args
   end
 
@@ -135,24 +135,17 @@ class TestSearchQuery < Minitest::Test
     assert_equal ["WITHSCORES"], opts.to_args
   end
 
-  def test_scorer
-    opts = Valkey::Search::SearchOptions.new(scorer: "BM25STD")
-    assert_equal %w[SCORER BM25STD], opts.to_args
-  end
-
-  def test_with_scores_and_scorer_order
-    opts = Valkey::Search::SearchOptions.new(limit: [0, 10], with_scores: true, scorer: "BM25STD")
-    assert_equal ["LIMIT", 0, 10, "WITHSCORES", "SCORER", "BM25STD"], opts.to_args
-  end
-
   def test_full_option_order
-    opts = Valkey::Search::SearchOptions.new(
-      no_content: false, verbatim: true, in_order: true, slop: 1,
-      limit: { offset: 0, count: 10 }, return_fields: ["title"],
-      sort_by: "price", sort_order: :desc, with_sort_keys: true,
-      params: { vec: "B" }, dialect: 2, timeout: 100,
-      shard_scope: :some_shards, consistency: :inconsistent
-    )
+    opts = nil
+    capture_io do
+      opts = Valkey::Search::SearchOptions.new(
+        no_content: false, verbatim: true, in_order: true, slop: 1,
+        limit: { offset: 0, count: 10 }, return_fields: ["title"],
+        sort_by: "price", sort_order: :desc, with_sort_keys: true,
+        params: { vec: "B" }, dialect: 2, timeout: 100,
+        shard_scope: :some_shards, consistency: :inconsistent
+      )
+    end
     assert_equal ["VERBATIM", "INORDER", "SLOP", 1, "LIMIT", 0, 10,
                   "RETURN", 1, "title", "SORTBY", "price", "DESC", "WITHSORTKEYS",
                   "PARAMS", 2, "vec", "B", "DIALECT", 2, "TIMEOUT", 100,
@@ -254,8 +247,8 @@ class TestSearchQuery < Minitest::Test
 
   def test_ft_search_rejects_options_and_kwargs_conflict
     client = FakeClient.new
-    opts = Valkey::Search::SearchOptions.new(dialect: 2)
-    assert_raises(ArgumentError) { client.ft_search("idx", "q", opts, dialect: 2) }
+    opts = Valkey::Search::SearchOptions.new(verbatim: true)
+    assert_raises(ArgumentError) { client.ft_search("idx", "q", opts, verbatim: true) }
   end
 
   def test_ft_search_rejects_wrong_typed_options
@@ -274,10 +267,37 @@ class TestSearchQuery < Minitest::Test
 
   # DIALECT is pinned to v2 on Valkey-native search.
   def test_dialect_only_v2_allowed
-    assert_equal ["DIALECT", 2], Valkey::Search::SearchOptions.new(dialect: 2).to_args
+    options = nil
+    capture_io { options = Valkey::Search::SearchOptions.new(dialect: 2) }
+    assert_equal ["DIALECT", 2], options.to_args
     assert_equal [], Valkey::Search::SearchOptions.new(dialect: nil).to_args
     assert_raises(ArgumentError) { Valkey::Search::SearchOptions.new(dialect: 1) }
     assert_raises(ArgumentError) { Valkey::Search::SearchOptions.new(dialect: 3) }
+  end
+
+  def test_dialect_is_deprecated
+    _, err = capture_io { Valkey::Search::SearchOptions.new(dialect: 2) }
+    assert_match(/SearchOptions dialect: is deprecated/, err)
+  end
+
+  def test_dialect_keyword_warning_points_at_caller
+    client = FakeClient.new([0])
+    _, err = capture_io { client.ft_search("idx", "*", dialect: 2) }
+    assert_match(/\A#{Regexp.escape(__FILE__)}:\d+: warning: SearchOptions dialect: is deprecated/, err)
+  end
+
+  def test_no_dialect_does_not_warn
+    _, err = capture_io { Valkey::Search::SearchOptions.new }
+    assert_empty err
+    _, err = capture_io { Valkey::Search::SearchOptions.new(dialect: nil) }
+    assert_empty err
+  end
+
+  def test_invalid_dialect_raises_without_warning
+    _, err = capture_io do
+      assert_raises(ArgumentError) { Valkey::Search::SearchOptions.new(dialect: 3) }
+    end
+    assert_empty err
   end
 
   # WITHSORTKEYS without SORTBY corrupts the parser; reject it.
@@ -481,21 +501,21 @@ class TestSearchQuery < Minitest::Test
     # A Pipeline queues commands (@commands/@futures) instead of executing them.
     client.instance_variable_set(:@commands, [])
     client.instance_variable_set(:@futures, [])
-    err = assert_raises(ArgumentError) { client.ft_search("idx", "hello", dialect: 2) }
+    err = assert_raises(ArgumentError) { client.ft_search("idx", "hello", verbatim: true) }
     assert_match(%r{not supported inside pipelined/multi}, err.message)
   end
 
   def test_ft_search_builder_rejected_in_multi
     client = FakeClient.new
     client.instance_variable_set(:@in_multi, true)
-    err = assert_raises(ArgumentError) { client.ft_search("idx", "hello", dialect: 2) }
+    err = assert_raises(ArgumentError) { client.ft_search("idx", "hello", verbatim: true) }
     assert_match(%r{not supported inside pipelined/multi}, err.message)
   end
 
   def test_ft_search_builder_rejected_with_flatten_map
     client = FakeClient.new
     client.instance_variable_set(:@flatten_map, true)
-    err = assert_raises(ArgumentError) { client.ft_search("idx", "hello", dialect: 2) }
+    err = assert_raises(ArgumentError) { client.ft_search("idx", "hello", verbatim: true) }
     assert_match(/flatten_map/, err.message)
   end
 end

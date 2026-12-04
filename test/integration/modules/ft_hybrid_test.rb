@@ -3,12 +3,15 @@
 require "test_helper"
 
 module FtHybridTests
+  QUERY_VECTOR_PARAMS = { "qvec" => [10.0, 10.0].pack("f*") }.freeze
+
   def test_hybrid_basic_query
     create_hybrid_index(@client, @index, @prefix)
     result = @client.ft_hybrid(
       @index,
       Valkey::Search::HybridSearchArm.new("hello"),
-      Valkey::Search::HybridVsimArm.new("vec", [10.0, 10.0].pack("f*"), k: 5)
+      Valkey::Search::HybridVsimArm.new("vec", "$qvec", k: 5),
+      params: QUERY_VECTOR_PARAMS
     )
     assert_equal 2, result.length
     keys = result.map { |row| row["__key"] }
@@ -22,8 +25,9 @@ module FtHybridTests
     rows = @client.ft_hybrid(
       @index,
       Valkey::Search::HybridSearchArm.new("goodbye", yield_score_as: "ss"),
-      Valkey::Search::HybridVsimArm.new("vec", [10.0, 10.0].pack("f*"), k: 5),
-      Valkey::Search::HybridOptions.new(clauses: [Valkey::Search::Filter.new("@ss > 0")])
+      Valkey::Search::HybridVsimArm.new("vec", "$qvec", k: 5),
+      Valkey::Search::HybridOptions.new(clauses: [Valkey::Search::Filter.new("@ss > 0")],
+                                        params: QUERY_VECTOR_PARAMS)
     )
     assert_equal 1, rows.length
     assert_equal "#{@prefix}vector_winner", rows[0]["__key"]
@@ -35,39 +39,20 @@ module FtHybridTests
     linear_text = @client.ft_hybrid(
       @index,
       Valkey::Search::HybridSearchArm.new("hello", yield_score_as: "ss"),
-      Valkey::Search::HybridVsimArm.new("vec", [10.0, 10.0].pack("f*"), k: 5, yield_score_as: "vs"),
-      Valkey::Search::HybridOptions.new(combine: Valkey::Search::HybridCombine.linear(alpha: 1.0, beta: 0.0))
+      Valkey::Search::HybridVsimArm.new("vec", "$qvec", k: 5, yield_score_as: "vs"),
+      Valkey::Search::HybridOptions.new(combine: Valkey::Search::HybridCombine.linear(alpha: 1.0, beta: 0.0),
+                                        params: QUERY_VECTOR_PARAMS)
     )
     assert_equal "#{@prefix}text_winner", linear_text[0]["__key"]
 
     linear_vec = @client.ft_hybrid(
       @index,
       Valkey::Search::HybridSearchArm.new("hello", yield_score_as: "ss"),
-      Valkey::Search::HybridVsimArm.new("vec", [10.0, 10.0].pack("f*"), k: 5, yield_score_as: "vs"),
-      Valkey::Search::HybridOptions.new(combine: Valkey::Search::HybridCombine.linear(alpha: 0.0, beta: 1.0))
+      Valkey::Search::HybridVsimArm.new("vec", "$qvec", k: 5, yield_score_as: "vs"),
+      Valkey::Search::HybridOptions.new(combine: Valkey::Search::HybridCombine.linear(alpha: 0.0, beta: 1.0),
+                                        params: QUERY_VECTOR_PARAMS)
     )
     assert_equal "#{@prefix}vector_winner", linear_vec[0]["__key"]
-  end
-
-  def test_hybrid_vector_inline_bytes_and_param_reference
-    create_hybrid_index(@client, @index, @prefix)
-    vec = [10.0, 10.0].pack("f*")
-
-    inline = @client.ft_hybrid(@index, Valkey::Search::HybridSearchArm.new("hello"),
-                               Valkey::Search::HybridVsimArm.new("vec", vec, k: 1, yield_score_as: "vs"))
-    param = @client.ft_hybrid(
-      @index, Valkey::Search::HybridSearchArm.new("hello"),
-      Valkey::Search::HybridVsimArm.new("vec", "$myvec", k: 1, yield_score_as: "vs"),
-      Valkey::Search::HybridOptions.new(params: { "myvec" => vec })
-    )
-    inline_keys = Set.new(inline.map { |row| row["__key"] })
-    param_keys = Set.new(param.map { |row| row["__key"] })
-    assert_equal inline_keys, param_keys
-    [inline, param].each do |result|
-      with_vs = result.select { |row| row.key?("vs") }
-      assert_equal 1, with_vs.length
-      assert_equal "#{@prefix}vector_winner", with_vs.first["__key"]
-    end
   end
 
   def test_hybrid_vsim_filter_with_policy
@@ -77,9 +62,10 @@ module FtHybridTests
         @index,
         Valkey::Search::HybridSearchArm.new("nonexistentterm12345"),
         Valkey::Search::HybridVsimArm.new(
-          "vec", [10.0, 10.0].pack("f*"), k: 5,
-                                          filter: Valkey::Search::HybridVsimFilter.new("@title:hello", policy: policy)
-        )
+          "vec", "$qvec", k: 5,
+                          filter: Valkey::Search::HybridVsimFilter.new("@title:hello", policy: policy)
+        ),
+        params: QUERY_VECTOR_PARAMS
       )
       assert_equal 1, result.length
       assert_equal "#{@prefix}text_winner", result[0]["__key"]
@@ -91,8 +77,9 @@ module FtHybridTests
     result = @client.ft_hybrid(
       @index,
       Valkey::Search::HybridSearchArm.new("hello", yield_score_as: "ss"),
-      Valkey::Search::HybridVsimArm.new("vec", [10.0, 10.0].pack("f*"), k: 5, yield_score_as: "vs"),
-      Valkey::Search::HybridOptions.new(combine: Valkey::Search::HybridCombine.rrf(yield_score_as: "fused"))
+      Valkey::Search::HybridVsimArm.new("vec", "$qvec", k: 5, yield_score_as: "vs"),
+      Valkey::Search::HybridOptions.new(combine: Valkey::Search::HybridCombine.rrf(yield_score_as: "fused"),
+                                        params: QUERY_VECTOR_PARAMS)
     )
     assert_equal 2, result.length
     result.each do |row|
@@ -116,18 +103,9 @@ module FtHybridTests
     poll_until_indexed(@client, index, 15)
 
     result = @client.ft_hybrid(index, Valkey::Search::HybridSearchArm.new("nonexistentterm12345"),
-                               Valkey::Search::HybridVsimArm.new("vec", [1.0, 1.0].pack("f*")))
+                               Valkey::Search::HybridVsimArm.new("vec", "$qvec"),
+                               params: { "qvec" => [1.0, 1.0].pack("f*") })
     assert_equal 10, result.length
-  end
-
-  def test_hybrid_localonly_accepted
-    create_hybrid_index(@client, @index, @prefix)
-    result = @client.ft_hybrid(
-      @index, Valkey::Search::HybridSearchArm.new("hello"),
-      Valkey::Search::HybridVsimArm.new("vec", [10.0, 10.0].pack("f*"), k: 5),
-      Valkey::Search::HybridOptions.new(local_only: true)
-    )
-    assert_equal 2, result.length
   end
 
   def test_hybrid_inside_multi_exec_rejected
@@ -135,7 +113,8 @@ module FtHybridTests
     err = assert_raises(ArgumentError) do
       @client.multi do |tx|
         tx.ft_hybrid(@index, Valkey::Search::HybridSearchArm.new("hello"),
-                     Valkey::Search::HybridVsimArm.new("vec", [10.0, 10.0].pack("f*"), k: 5))
+                     Valkey::Search::HybridVsimArm.new("vec", "$qvec", k: 5),
+                     params: QUERY_VECTOR_PARAMS)
       end
     end
     assert_match(%r{not supported inside pipelined/multi}, err.message)
@@ -171,8 +150,9 @@ class FtHybridClusterTest < Helper::SearchModuleClusterCase
       seen = Set.new
       page = prefer_replica.ft_hybrid(
         @index, Valkey::Search::HybridSearchArm.new("*"),
-        Valkey::Search::HybridVsimArm.new("vec", [10.0, 10.0].pack("f*"), k: 5),
-        Valkey::Search::HybridOptions.new(with_cursor: Valkey::Search::WithCursor.new(count: 1))
+        Valkey::Search::HybridVsimArm.new("vec", "$qvec", k: 5),
+        Valkey::Search::HybridOptions.new(with_cursor: Valkey::Search::WithCursor.new(count: 1),
+                                          params: QUERY_VECTOR_PARAMS)
       )
       rows, cursor_id = page
       total += rows.length
