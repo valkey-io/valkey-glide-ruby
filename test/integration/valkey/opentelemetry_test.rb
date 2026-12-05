@@ -2,6 +2,7 @@
 
 require "fileutils"
 require "json"
+require "securerandom"
 require "timeout"
 
 module ValkeyTests
@@ -10,6 +11,10 @@ module ValkeyTests
     METRICS_FILE = "/tmp/valkey_ruby_test_metrics.json"
     DEFAULT_TIMEOUT = 15.0  # seconds
     POLL_INTERVAL = 0.5     # seconds
+    TRACE_ID_BYTES = 16
+    SPAN_ID_BYTES = 8
+    SAMPLED_TRACE_FLAGS = 1
+    ROOT_PARENT_SPAN_ID = "0" * 16
 
     def setup
       super if defined?(super)
@@ -50,7 +55,8 @@ module ValkeyTests
     end
 
     # Helper method to wait for spans to be exported with retry logic
-    def wait_for_spans(span_file_path, expected_span_names, expected_counts: nil, timeout: DEFAULT_TIMEOUT)
+    def wait_for_spans(span_file_path, expected_span_names, expected_counts: nil, timeout: DEFAULT_TIMEOUT,
+                       trace_id: nil)
       start_time = Time.now
 
       loop do
@@ -62,7 +68,7 @@ module ValkeyTests
             raise "Timeout waiting for spans. Span file #{span_file_path} does not exist or is empty"
           end
 
-          span_names = read_span_names(span_file_path)
+          span_names = read_span_names(span_file_path, trace_id: trace_id)
           actual_counts = count_spans(span_names, expected_span_names)
 
           raise "Timeout waiting for spans. Expected #{expected_counts}, but found #{actual_counts}" if expected_counts
@@ -74,7 +80,7 @@ module ValkeyTests
         # Check if file exists and is readable
         if File.exist?(span_file_path) && File.size(span_file_path).positive?
           begin
-            span_names = read_span_names(span_file_path)
+            span_names = read_span_names(span_file_path, trace_id: trace_id)
 
             if check_spans_ready(span_names, expected_span_names, expected_counts)
               return true # Success!
@@ -88,16 +94,19 @@ module ValkeyTests
       end
     end
 
-    # Read span names from file
-    def read_span_names(file_path)
-      span_names = []
-      File.readlines(file_path).each do |line|
-        span = JSON.parse(line)
-        span_names << span["name"]
-      rescue JSON::ParserError
-        # Skip malformed lines
+    # The exporter is process-global, so earlier tests' spans can arrive late; trace_id filters them out.
+    def read_span_names(file_path, trace_id: nil)
+      read_spans(file_path, trace_id: trace_id).map { |span| span["name"] }
+    end
+
+    # Gives this test's spans a unique trace id, since earlier tests' spans can arrive late. Reset in teardown.
+    def use_unique_trace
+      trace_id = SecureRandom.hex(TRACE_ID_BYTES)
+      span_id = SecureRandom.hex(SPAN_ID_BYTES)
+      ::Valkey::OpenTelemetry.set_parent_span_context_provider do
+        { trace_id: trace_id, span_id: span_id, trace_flags: SAMPLED_TRACE_FLAGS, tracestate: nil }
       end
-      span_names
+      trace_id
     end
 
     # Check if expected spans are present
@@ -126,13 +135,14 @@ module ValkeyTests
 
     # Read full span objects (not just names) from the exported file, so tests can
     # assert on trace_id/parent_span_id to prove parent-context propagation.
-    def read_spans(file_path)
+    def read_spans(file_path, trace_id: nil)
       spans = []
       File.readlines(file_path).each do |line|
         spans << JSON.parse(line)
       rescue JSON::ParserError
         # Skip malformed lines
       end
+      spans = spans.select { |span| span["trace_id"] == trace_id } if trace_id
       spans
     end
 
@@ -240,6 +250,7 @@ module ValkeyTests
 
       # Clean up before test
       cleanup_test_files
+      trace_id = use_unique_trace
 
       client = ::Valkey.new(host: "localhost", port: 6379)
 
@@ -254,12 +265,13 @@ module ValkeyTests
         TRACES_FILE,
         %w[SET GET],
         expected_counts: { "SET" => 1, "GET" => 1 },
-        timeout: 10.0
+        timeout: 10.0,
+        trace_id: trace_id
       )
 
       # Verify file was created and contains spans
       assert File.exist?(TRACES_FILE)
-      span_names = read_span_names(TRACES_FILE)
+      span_names = read_span_names(TRACES_FILE, trace_id: trace_id)
 
       assert_includes span_names, "SET"
       assert_includes span_names, "GET"
@@ -273,6 +285,7 @@ module ValkeyTests
       assert ::Valkey::OpenTelemetry.initialized?
 
       cleanup_test_files
+      trace_id = use_unique_trace
 
       client = ::Valkey.new(host: "localhost", port: 6379)
 
@@ -289,10 +302,11 @@ module ValkeyTests
         TRACES_FILE,
         %w[SET GET PING DEL],
         expected_counts: { "SET" => 5, "GET" => 5, "PING" => 1, "DEL" => 1 },
-        timeout: 10.0
+        timeout: 10.0,
+        trace_id: trace_id
       )
 
-      span_names = read_span_names(TRACES_FILE)
+      span_names = read_span_names(TRACES_FILE, trace_id: trace_id)
 
       assert_equal 5, span_names.count("SET")
       assert_equal 5, span_names.count("GET")
@@ -306,6 +320,7 @@ module ValkeyTests
       assert ::Valkey::OpenTelemetry.initialized?
 
       cleanup_test_files
+      trace_id = use_unique_trace
 
       client = ::Valkey.new(host: "localhost", port: 6379)
 
@@ -326,10 +341,11 @@ module ValkeyTests
         TRACES_FILE,
         ["Batch"],
         expected_counts: { "Batch" => 1 },
-        timeout: 10.0
+        timeout: 10.0,
+        trace_id: trace_id
       )
 
-      span_names = read_span_names(TRACES_FILE)
+      span_names = read_span_names(TRACES_FILE, trace_id: trace_id)
 
       assert_includes span_names, "Batch"
       assert_equal 1, span_names.count("Batch")
@@ -366,19 +382,35 @@ module ValkeyTests
       span_id = "00f067aa0ba902b7"
 
       ::Valkey::OpenTelemetry.set_parent_span_context_provider do
-        { trace_id: trace_id, span_id: span_id, trace_flags: 1, tracestate: nil }
+        { trace_id: trace_id, span_id: span_id, trace_flags: SAMPLED_TRACE_FLAGS, tracestate: nil }
       end
 
       client = ::Valkey.new(host: "localhost", port: 6379)
       client.set("otel_parent_ctx_key", "value")
       client.close
 
-      wait_for_spans(TRACES_FILE, %w[SET], expected_counts: { "SET" => 1 }, timeout: 10.0)
+      wait_for_spans(TRACES_FILE, %w[SET], expected_counts: { "SET" => 1 }, timeout: 10.0, trace_id: trace_id)
 
-      span = read_spans(TRACES_FILE).find { |s| s["name"] == "SET" }
-      refute_nil span, "expected a SET span to be exported"
-      assert_equal trace_id, span["trace_id"]
+      span = read_spans(TRACES_FILE, trace_id: trace_id).find { |exported_span| exported_span["name"] == "SET" }
       assert_equal span_id, span["parent_span_id"]
+    end
+
+    # Test 9b: Without a provider the command span is a root span. ECHO is sent by no other test,
+    # so a late span from another test cannot satisfy this one.
+    def test_command_span_is_root_without_parent_context
+      skip("OpenTelemetry tests only run on standalone mode") if cluster_mode?
+      assert ::Valkey::OpenTelemetry.initialized?
+
+      cleanup_test_files
+
+      client = ::Valkey.new(host: "localhost", port: 6379)
+      client.echo("otel_root_span")
+      client.close
+
+      wait_for_spans(TRACES_FILE, %w[ECHO], expected_counts: { "ECHO" => 1 }, timeout: 10.0)
+
+      span = read_spans(TRACES_FILE).find { |exported_span| exported_span["name"] == "ECHO" }
+      assert_equal ROOT_PARENT_SPAN_ID, span["parent_span_id"]
     end
 
     # Test 10: Same as above, but for the non-transactional pipeline/batch path
@@ -393,7 +425,7 @@ module ValkeyTests
       span_id = "11f067aa0ba902b8"
 
       ::Valkey::OpenTelemetry.set_parent_span_context_provider do
-        { trace_id: trace_id, span_id: span_id, trace_flags: 1, tracestate: nil }
+        { trace_id: trace_id, span_id: span_id, trace_flags: SAMPLED_TRACE_FLAGS, tracestate: nil }
       end
 
       client = ::Valkey.new(host: "localhost", port: 6379)
@@ -403,11 +435,9 @@ module ValkeyTests
       end
       client.close
 
-      wait_for_spans(TRACES_FILE, ["Batch"], expected_counts: { "Batch" => 1 }, timeout: 10.0)
+      wait_for_spans(TRACES_FILE, ["Batch"], expected_counts: { "Batch" => 1 }, timeout: 10.0, trace_id: trace_id)
 
-      span = read_spans(TRACES_FILE).find { |s| s["name"] == "Batch" }
-      refute_nil span, "expected a Batch span to be exported"
-      assert_equal trace_id, span["trace_id"]
+      span = read_spans(TRACES_FILE, trace_id: trace_id).find { |exported_span| exported_span["name"] == "Batch" }
       assert_equal span_id, span["parent_span_id"]
     end
 
