@@ -11,4 +11,4 @@ permissions:
 
 jobs:
   semgrep:
-    uses: valkey-io/valkey-glide/.github/workflows/semgrep.yml@0682f238f8bfc6d0ba1fe52eed758c4faf1f86fe # main
+    uses: valkey-io/valkey-glide/.github/workflows/semgrep.yml@296f93d0ebfc20525ba4392dc8b16462ef3a3377 # main
