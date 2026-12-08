@@ -101,6 +101,37 @@ class Valkey
         new("RANDOM_SAMPLE", property, size.to_s, as: as)
       end
 
+      # COUNT_DISTINCTISH — returns an approximate count of the distinct values
+      # of +property+ across the records in a group, using a probabilistic
+      # estimate (valkey-search 1.3.0). {.count_distinct} returns an exact count.
+      #
+      # @example
+      #   Valkey::Search::Reducer.count_distinctish("@user", as: "approx_users")
+      #
+      # @param [String] property - the property whose distinct values are counted
+      # @param [String, nil] as - optional AS alias
+      #
+      # @return [Reducer] the configured reducer
+      def self.count_distinctish(property, as: nil)
+        new("COUNT_DISTINCTISH", property, as: as)
+      end
+
+      # QUANTILE — returns the value of +property+ at the given +quantile+
+      # across the records in a group (valkey-search 1.3.0).
+      #
+      # @example
+      #   Valkey::Search::Reducer.quantile("@latency", 0.95, as: "p95")
+      #
+      # @param [String] property - the property whose values are ranked
+      # @param [Numeric] quantile - the quantile to return, between 0 and 1.
+      #   The server rejects values outside this range.
+      # @param [String, nil] as - optional AS alias
+      #
+      # @return [Reducer] the configured reducer
+      def self.quantile(property, quantile, as: nil)
+        new("QUANTILE", property, quantile.to_s, as: as)
+      end
+
       # Defines Reducer.count_distinct/.sum/.min/.max/.avg/.stddev, each taking a
       # single property, from {Search::REDUCER_FUNCTIONS} (skipping COUNT, which
       # takes no property and is defined explicitly above). One definition per

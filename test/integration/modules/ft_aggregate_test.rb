@@ -65,6 +65,36 @@ module FtAggregateTests
     assert Set[sampled[0].to_s, sampled[1].to_s].subset?(Set["10", "20"])
   end
 
+  def test_aggregate_reducers_count_distinctish_and_quantile
+    @client.ft_create(
+      @index,
+      [Valkey::Search::TagField.new("category"), Valkey::Search::NumericField.new("price")],
+      on: :hash, prefixes: [@prefix]
+    )
+    [10, 20, 10, 30, 40].each_with_index do |price, i|
+      @client.hset("#{@prefix}#{i}", "category", "a", "price", price.to_s)
+    end
+    poll_until_indexed(@client, @index, 5)
+
+    distinctish = @client.ft_aggregate(
+      @index, "*",
+      clauses: [Valkey::Search::GroupBy.new(
+        ["@category"], reducers: [Valkey::Search::Reducer.count_distinctish("@price", as: "approx")]
+      )]
+    )
+    assert_equal 1, distinctish.length
+    assert_equal 4, distinctish[0]["approx"].to_i
+
+    quantile = @client.ft_aggregate(
+      @index, "*",
+      clauses: [Valkey::Search::GroupBy.new(
+        ["@category"], reducers: [Valkey::Search::Reducer.quantile("@price", 1, as: "max_price")]
+      )]
+    )
+    assert_equal 1, quantile.length
+    assert_equal 40, quantile[0]["max_price"].to_f.round
+  end
+
   def test_aggregate_vector_range
     @client.ft_create(@index, [Valkey::Search::VectorField.flat("vec", dim: 2, metric: :l2)],
                       on: :hash, prefixes: [@prefix])
