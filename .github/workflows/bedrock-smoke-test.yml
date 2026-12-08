@@ -1,0 +1,53 @@
+name: Bedrock smoke test
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  claude-hello:
+    # OIDC tokens are not issued to fork PRs, and the role only trusts this repository.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION || 'us-west-2' }}
+      CLAUDE_CODE_USE_BEDROCK: "1"
+
+    steps:
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v6.3.0
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          role-session-name: ruby-bedrock-smoke-${{ github.run_id }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Install Claude Code
+        run: npm install -g @anthropic-ai/claude-code@2.1.305
+
+      - name: Say hello through Bedrock
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          echo "Reply with exactly: hello from valkey-glide-ruby" | claude --print \
+            --bare \
+            --restricted \
+            --no-session-persistence \
+            --permission-prompts none \
+            --model us.anthropic.claude-fable-5 \
+            --max-turns 1 \
+            --tools "" \
+            --output-format json \
+            > "${RUNNER_TEMP}/claude-hello.json"
+
+          reply="$(jq -er '.result' "${RUNNER_TEMP}/claude-hello.json")"
+          echo "Claude replied: ${reply}"
+          {
+            echo "## Bedrock smoke test"
+            echo
+            echo "Claude replied: \`${reply}\`"
+          } >> "${GITHUB_STEP_SUMMARY}"
