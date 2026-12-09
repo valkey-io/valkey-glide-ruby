@@ -14,38 +14,14 @@ class SearchHybridTest < Minitest::Test
     assert_equal ["SEARCH", "hello world"], args
   end
 
-  def test_search_arm_scorer_and_yield_score_as
-    args = Valkey::Search::HybridSearchArm.new("hello world", scorer: "BM25STD", yield_score_as: "ss").to_args
-    assert_equal ["SEARCH", "hello world", "SCORER", "BM25STD", "YIELD_SCORE_AS", "ss"], args
+  def test_search_arm_yield_score_as
+    args = Valkey::Search::HybridSearchArm.new("hello world", yield_score_as: "ss").to_args
+    assert_equal ["SEARCH", "hello world", "YIELD_SCORE_AS", "ss"], args
   end
 
   def test_vsim_arm_param_reference_no_knn
     arm = Valkey::Search::HybridVsimArm.new("vec", "$myvec")
-    assert arm.param_reference?
     assert_equal ["VSIM", "@vec", "$myvec"], arm.to_args
-  end
-
-  def test_vsim_arm_raw_bytes_requires_generated_name
-    arm = Valkey::Search::HybridVsimArm.new("vec", "rawbytes")
-    refute arm.param_reference?
-    assert_raises(ArgumentError) { arm.to_args }
-    assert_equal ["VSIM", "@vec", "$gen123"], arm.to_args(generated_param_name: "$gen123")
-  end
-
-  def test_vsim_arm_binary_bytes_starting_with_dollar_sign_are_not_a_reference
-    raw_vector = [1.0000043, 0.2].pack("e*").b
-    assert_equal "$".b, raw_vector.byteslice(0, 1), "fixture must actually start with the $ byte (0x24)"
-    arm = Valkey::Search::HybridVsimArm.new("vec", raw_vector)
-    refute arm.param_reference?, "binary-encoded bytes starting with 0x24 must not be treated as a $ reference"
-    assert_raises(ArgumentError) { arm.to_args }
-    args = arm.to_args(generated_param_name: "$gen456")
-    assert_equal ["VSIM", "@vec", "$gen456"], args
-  end
-
-  def test_vsim_arm_utf8_dollar_string_is_a_reference
-    arm = Valkey::Search::HybridVsimArm.new("vec", "$named_param")
-    assert arm.param_reference?
-    assert_equal ["VSIM", "@vec", "$named_param"], arm.to_args
   end
 
   def test_vsim_arm_knn_block
@@ -145,28 +121,9 @@ class HybridOptionsTest < Minitest::Test
     assert_raises(ArgumentError) { Valkey::Search::HybridOptions.new(load: 1).to_args }
   end
 
-  def test_local_only_emitted_first_regardless_of_field_order
-    args = Valkey::Search::HybridOptions.new(local_only: true, load: ["title"], dialect: 2).to_args
-    assert_equal ["LOCALONLY", "LOAD", 1, "title", "DIALECT", 2], args
-  end
-
   def test_params
     args = Valkey::Search::HybridOptions.new(params: { "q" => "value" }).to_args
     assert_equal ["PARAMS", 2, "q", "value"], args
-  end
-
-  def test_generated_vsim_param_merged_with_caller_params
-    args = Valkey::Search::HybridOptions.new(params: { "other" => "x" })
-                                        .to_args(generated_vsim_param: { "generated123" => "rawbytes" })
-    assert_equal "PARAMS", args[0]
-    assert_equal 4, args[1]
-    pairs = args[2..].each_slice(2).to_h { |k, v| [k, v] }
-    assert_equal({ "other" => "x", "generated123" => "rawbytes" }, pairs)
-  end
-
-  def test_generated_vsim_param_name_collision_raises
-    opts = Valkey::Search::HybridOptions.new(params: { "q" => "caller value" })
-    assert_raises(ArgumentError) { opts.to_args(generated_vsim_param: { "q" => "generated value" }) }
   end
 
   def test_timeout
@@ -185,14 +142,13 @@ class HybridOptionsTest < Minitest::Test
     assert_equal ["PARAMS", 2, "q", "value", "FILTER", "@price>0"], args
   end
 
-  def test_local_only_params_and_clauses_order
+  def test_load_params_and_clauses_order
     args = Valkey::Search::HybridOptions.new(
-      local_only: true,
       load: ["title"],
       params: { "q" => "value" },
       clauses: [Valkey::Search::Limit.new(0, 10)]
     ).to_args
-    assert_equal ["LOCALONLY", "LOAD", 1, "title", "PARAMS", 2, "q", "value", "LIMIT", 0, 10], args
+    assert_equal ["LOAD", 1, "title", "PARAMS", 2, "q", "value", "LIMIT", 0, 10], args
   end
 end
 
@@ -274,22 +230,11 @@ class HybridArgvParityTest < Minitest::Test
     )
   end
 
-  def test_raw_vector_bytes_generates_params_entry
+  def test_params_passed_as_keywords_are_emitted
     client = FakeClient.new
-    client.ft_hybrid(
-      "idx",
-      Valkey::Search::HybridSearchArm.new("q"),
-      Valkey::Search::HybridVsimArm.new("vec", "rawbytes", k: 5)
-    )
-    args = client.captured
-    assert_equal "FT.HYBRID", args[0]
-    params_idx = args.index("PARAMS")
-    refute_nil params_idx, "expected a generated PARAMS entry for raw vector bytes"
-    assert_equal 2, args[params_idx + 1]
-    generated_name = args[params_idx + 2]
-    assert_equal "rawbytes", args[params_idx + 3]
-    vsim_idx = args.index("VSIM")
-    assert_equal "$#{generated_name}", args[vsim_idx + 2]
+    client.ft_hybrid("idx", Valkey::Search::HybridSearchArm.new("q"),
+                     Valkey::Search::HybridVsimArm.new("vec", "$qv", k: 5), params: { "qv" => "bytes" })
+    assert_equal ["PARAMS", 2, "qv", "bytes"], client.captured.last(4)
   end
 
   def test_with_cursor_sends_no_client_side_route

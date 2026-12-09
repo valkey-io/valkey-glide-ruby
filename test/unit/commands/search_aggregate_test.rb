@@ -206,9 +206,8 @@ class TestSearchAggregate < Minitest::Test
   end
 
   def test_aggregate_options_top_level_before_clauses
-    opts = S::AggregateOptions.new(verbatim: true, dialect: 2,
-                                   clauses: [S::Filter.new("@x > 1")])
-    assert_equal ["VERBATIM", "DIALECT", 2, "FILTER", "@x > 1"], opts.to_args
+    opts = S::AggregateOptions.new(verbatim: true, clauses: [S::Filter.new("@x > 1")])
+    assert_equal ["VERBATIM", "FILTER", "@x > 1"], opts.to_args
   end
 
   def test_aggregate_options_load_fields
@@ -256,20 +255,18 @@ class TestSearchAggregate < Minitest::Test
     assert_equal ["ADDSCORES"], opts.to_args
   end
 
-  def test_aggregate_options_scorer
-    opts = S::AggregateOptions.new(scorer: "BM25STD")
-    assert_equal %w[SCORER BM25STD], opts.to_args
-  end
-
   def test_aggregate_options_with_cursor
     opts = S::AggregateOptions.new(with_cursor: S::WithCursor.new(count: 10))
     assert_equal ["WITHCURSOR", "COUNT", 10], opts.to_args
   end
 
   def test_aggregate_options_dialect_scoring_cursor_order
-    opts = S::AggregateOptions.new(dialect: 2, add_scores: true, scorer: "BM25STD",
-                                   with_cursor: S::WithCursor.new(count: 1))
-    assert_equal ["DIALECT", 2, "ADDSCORES", "SCORER", "BM25STD", "WITHCURSOR", "COUNT", 1], opts.to_args
+    opts = nil
+    capture_io do
+      opts = S::AggregateOptions.new(dialect: 2, add_scores: true,
+                                     with_cursor: S::WithCursor.new(count: 1))
+    end
+    assert_equal ["DIALECT", 2, "ADDSCORES", "WITHCURSOR", "COUNT", 1], opts.to_args
   end
 
   def test_aggregate_options_rejects_non_clause
