@@ -75,8 +75,7 @@ class Valkey
 
     # The SEARCH arm of an FT.HYBRID query: an ordinary (non-vector)
     # FT.SEARCH-style text/tag/numeric query, run alongside the VSIM arm and
-    # fused with it. A vector query (e.g. a `=>[KNN ...]` clause) is rejected
-    # by the server here — use {HybridVsimArm} for the vector half instead.
+    # fused with it.
     #
     # @example
     #   Valkey::Search::HybridSearchArm.new("hello world", yield_score_as: "ss")
@@ -101,9 +100,6 @@ class Valkey
 
     # The VSIM arm of an FT.HYBRID query: a vector similarity search against
     # a vector field, run alongside the SEARCH arm and fused with it.
-    #
-    # The query vector must be a `$name` reference to an entry in
-    # {HybridOptions#params}; the server rejects an inline vector.
     #
     # @example
     #   Valkey::Search::HybridVsimArm.new("vec", "$query_vector", k: 10)
