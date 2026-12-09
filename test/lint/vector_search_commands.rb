@@ -50,8 +50,6 @@ module Lint
         list = r.ft_list
         assert_kind_of Array, list
       end
-    rescue Valkey::CommandError => e
-      skip_if_search_module_unavailable(e)
     end
 
     def test_ft_create_basic
@@ -68,8 +66,6 @@ module Lint
         list = r.ft_list
         assert list.include?(TEST_INDEX), "Index should exist after creation"
       end
-    rescue Valkey::CommandError => e
-      skip_if_search_module_unavailable(e)
     end
 
     def test_ft_create_with_vector_field
@@ -89,8 +85,6 @@ module Lint
         list = r.ft_list
         assert list.include?(TEST_INDEX), "Index should exist after creation"
       end
-    rescue Valkey::CommandError => e
-      skip_if_search_module_unavailable(e)
     end
 
     def test_ft_info
@@ -108,8 +102,6 @@ module Lint
         # Info should contain index_name
         assert info.key?("index_name"), "Info should contain index_name"
       end
-    rescue Valkey::CommandError => e
-      skip_if_search_module_unavailable(e)
     end
 
     def test_ft_drop_index
@@ -131,8 +123,6 @@ module Lint
         list = r.ft_list
         assert !list.include?(TEST_INDEX), "Index should not exist after drop"
       end
-    rescue Valkey::CommandError => e
-      skip_if_search_module_unavailable(e)
     end
 
     def test_ft_drop_index_preserves_documents
@@ -157,8 +147,6 @@ module Lint
         exists = r.exists("doc:1")
         assert_equal 1, exists, "Document should be preserved after FT.DROPINDEX on Valkey"
       end
-    rescue Valkey::CommandError => e
-      skip_if_search_module_unavailable(e)
     end
 
     def test_ft_search_basic
@@ -181,8 +169,6 @@ module Lint
         assert_instance_of Valkey::Search::SearchResult, results
         assert_kind_of Integer, results.total_results
       end
-    rescue Valkey::CommandError => e
-      skip_if_search_module_unavailable(e)
     end
 
     def test_ft_search_with_options
@@ -204,8 +190,6 @@ module Lint
         assert_instance_of Valkey::Search::SearchResult, results
         assert_operator results.documents.length, :<=, 1
       end
-    rescue Valkey::CommandError => e
-      skip_if_search_module_unavailable(e)
     end
 
     def test_ft_aggregate
@@ -239,8 +223,6 @@ module Lint
         assert_equal 2, rows.length, "electronics and books should group into two rows"
         assert_equal 3, rows.sum { |h| Integer(h["count"]) }, "COUNT should total the three seeded docs"
       end
-    rescue Valkey::CommandError => e
-      skip_if_search_module_unavailable(e)
     end
 
     # ------------------------------------------------------------------
@@ -263,8 +245,6 @@ module Lint
         assert_equal "OK", result
         assert_includes r.ft_list, TEST_INDEX, "Index should exist after builder create"
       end
-    rescue Valkey::CommandError => e
-      skip_if_search_module_unavailable(e)
     end
 
     # create index with an HNSW vector field via the builder API.
@@ -284,8 +264,6 @@ module Lint
         assert_match(/HNSW/, info_text, "FT.INFO should report the HNSW algorithm")
         refute_match(/FLAT/, info_text, "an HNSW index should not report FLAT")
       end
-    rescue Valkey::CommandError => e
-      skip_if_search_module_unavailable(e)
     end
 
     # create index with a FLAT vector field via the builder API.
@@ -305,8 +283,6 @@ module Lint
         assert_match(/FLAT/, info_text, "FT.INFO should report the FLAT algorithm")
         assert_match(/\b128\b/, info_text, "FT.INFO should report the requested dimension")
       end
-    rescue Valkey::CommandError => e
-      skip_if_search_module_unavailable(e)
     end
 
     # create index with a tag field via the builder API.
@@ -319,8 +295,6 @@ module Lint
         assert_equal "OK", result
         assert_includes r.ft_list, TEST_INDEX
       end
-    rescue Valkey::CommandError => e
-      skip_if_search_module_unavailable(e)
     end
 
     # HASH data type + key prefixes: only prefixed keys are indexed.
@@ -339,8 +313,6 @@ module Lint
         assert_instance_of Valkey::Search::SearchResult, results
         assert_equal 1, results.total_results, "only the doc:-prefixed key should be indexed"
       end
-    rescue Valkey::CommandError => e
-      skip_if_search_module_unavailable(e)
     end
 
     # ------------------------------------------------------------------
@@ -364,8 +336,6 @@ module Lint
         assert_equal 1, result.total_results
         assert_equal "hello world", result.documents.first.fields["title"]
       end
-    rescue Valkey::CommandError => e
-      skip_if_search_module_unavailable(e)
     end
 
     # pagination via LIMIT returns only the requested page.
@@ -394,8 +364,6 @@ module Lint
         refute_equal page1.documents.first.key, page2.documents.first.key,
                      "offset 1 should return a different document than offset 0"
       end
-    rescue Valkey::CommandError => e
-      skip_if_search_module_unavailable(e)
     end
 
     # field projection via RETURN limits returned fields.
@@ -414,8 +382,6 @@ module Lint
         assert_equal "hello", doc.fields["title"]
         refute doc.fields.key?("price"), "price should be projected out"
       end
-    rescue Valkey::CommandError => e
-      skip_if_search_module_unavailable(e)
     end
 
     # sorting by a sortable field returns results in order.
@@ -448,8 +414,6 @@ module Lint
         assert_equal [30, 20, 10], desc.documents.map { |d| Integer(d.fields["price"]) },
                      "results should be descending by price"
       end
-    rescue Valkey::CommandError => e
-      skip_if_search_module_unavailable(e)
     end
 
     # KNN vector similarity search returns nearest neighbors.
@@ -476,8 +440,6 @@ module Lint
         assert_equal "doc:1", result.documents.first.key,
                      "the vector identical to the query should rank first"
       end
-    rescue Valkey::CommandError => e
-      skip_if_search_module_unavailable(e)
     end
 
     # NOCONTENT returns keys only (no field data).
@@ -508,8 +470,6 @@ module Lint
         refute_includes Valkey::Search::SearchOptions.new.to_args, "NOCONTENT",
                         "NOCONTENT must not be emitted by default"
       end
-    rescue Valkey::CommandError => e
-      skip_if_search_module_unavailable(e)
     end
 
     # query dialect 2 is accepted.
@@ -526,8 +486,6 @@ module Lint
         assert_instance_of Valkey::Search::SearchResult, result
         assert_equal 1, result.total_results
       end
-    rescue Valkey::CommandError => e
-      skip_if_search_module_unavailable(e)
     end
 
     # ------------------------------------------------------------------
@@ -592,8 +550,6 @@ module Lint
         assert_equal 2, Integer(by_category["books"]["count"])
         assert_equal 80, Integer(by_category["books"]["total"]), "50 + 30"
       end
-    rescue Valkey::CommandError => e
-      skip_if_search_module_unavailable(e)
     end
 
     # `"*"` as an FT.AGGREGATE query is version-dependent server behavior, not
@@ -652,8 +608,6 @@ module Lint
         assert_equal as_hash.call(filtered), as_hash.call(wildcard),
                      "\"*\" should match every document, identically to a filter matching all of them"
       end
-    rescue Valkey::CommandError => e
-      skip_if_search_module_unavailable(e)
     end
 
     # SORTBY (with MAX) is accepted and windows the grouped output.
@@ -683,8 +637,6 @@ module Lint
         assert_equal 300, Integer(rows.first["total"]),
                      "SORTBY @total DESC should surface the highest-total group first"
       end
-    rescue Valkey::CommandError => e
-      skip_if_search_module_unavailable(e)
     end
 
     # FILTER is accepted and prunes rows that fail the predicate.
@@ -722,8 +674,6 @@ module Lint
         assert_equal 300, Integer(kept.first["total"])
         assert_empty dropped, "FILTER @total > 1000 should drop all rows"
       end
-    rescue Valkey::CommandError => e
-      skip_if_search_module_unavailable(e)
     end
 
     # APPLY adds a computed field to each row.
@@ -752,8 +702,6 @@ module Lint
                        "double_total should be twice total for #{h['category']}"
         end
       end
-    rescue Valkey::CommandError => e
-      skip_if_search_module_unavailable(e)
     end
 
     # LIMIT windows the pipeline output.
@@ -792,8 +740,6 @@ module Lint
         rows = aggregate_rows(results)
         assert_equal 1, rows.length, "LIMIT 0 1 should return exactly one row"
       end
-    rescue Valkey::CommandError => e
-      skip_if_search_module_unavailable(e)
     end
 
     # ------------------------------------------------------------------
@@ -821,8 +767,6 @@ module Lint
         scoped_name = scoped["index_name"] || scoped["index_name".upcase] || scoped[:index_name]
         assert_equal TEST_INDEX, scoped_name.to_s, "scoped info should report the index name"
       end
-    rescue Valkey::CommandError => e
-      skip_if_search_module_unavailable(e)
     end
 
     # ft_drop_index removes the index from ft_list; documents survive.
@@ -845,8 +789,6 @@ module Lint
         value = r.send_command(Valkey::RequestType::HGET, ["doc:1", "title"])
         assert_equal "keep me", value, "document should survive FT.DROPINDEX"
       end
-    rescue Valkey::CommandError => e
-      skip_if_search_module_unavailable(e)
     end
 
     # ft_list includes a builder-created index.
@@ -860,8 +802,6 @@ module Lint
         assert_kind_of Array, list
         assert_includes list, TEST_INDEX, "ft_list should include the builder-created index"
       end
-    rescue Valkey::CommandError => e
-      skip_if_search_module_unavailable(e)
     end
 
     private
@@ -900,11 +840,7 @@ module Lint
     def skip_unless_search_module_loaded
       with_db0 { r.ft_list }
     rescue Valkey::CommandError => e
-      skip_if_search_module_unavailable(e)
-    end
-
-    def skip_if_search_module_unavailable(error)
-      raise error unless error.message.include?("unknown command")
+      raise e unless e.message.include?("unknown command")
 
       skip("Search commands not available")
     end
