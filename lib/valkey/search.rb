@@ -62,6 +62,7 @@ class Valkey
     # @raise [ArgumentError] when the dialect is unsupported
     #
     # @deprecated Valkey-search supports only DIALECT 2, which is also the default.
+    # @api private
     def self.normalize_dialect(dialect)
       # TODO: Remove normalize_dialect in the next major release (#469).
       return nil if dialect.nil?
