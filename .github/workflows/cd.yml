@@ -414,7 +414,6 @@ jobs:
           rm -rf lib/
           ruby test/smoke_test.rb
 
-  # Notes come from the release-drafter draft for the stable version (draft-release.yml).
   create-rc-release:
     name: Create GitHub RC release
     needs: [set-release-version, build-and-publish-gem, test-gem, test-gem-musl]
@@ -439,6 +438,9 @@ jobs:
             exit 0
           fi
 
+          # Release notes are copied from the draft release for the stable version (v1.2.0 for v1.2.0-rc1).
+          # draft-release.yml regenerates that draft with release-drafter on every push to the release-X.Y
+          # branch, so each RC copies the notes as they stand when it is released.
           STABLE_TAG="v${RELEASE_VERSION%-rc*}"
           NOTES=$(gh api "repos/$GH_REPO/releases" --paginate \
             --jq ".[] | select(.draft and .tag_name == \"$STABLE_TAG\") | .body")
