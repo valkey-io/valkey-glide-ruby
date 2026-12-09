@@ -47,22 +47,17 @@ class Valkey
     class TextField < Field
       # @param [String] name - the field identifier
       # @param [String, nil] as - optional attribute alias
-      # @param [Boolean] sortable - emit SORTABLE. Deprecated and will be removed in the next
-      #   major release: valkey-search only reports it in FT.INFO and it does not affect
-      #   indexing or queries, so any field can be used with SORTBY.
+      # @param [Boolean] sortable - emit SORTABLE. Deprecated: valkey-search only reports it
+      #   in FT.INFO and it does not affect indexing or queries, so any field can be used
+      #   with SORTBY.
       # @param [Boolean] no_stem - emit NOSTEM
-      # @param [Numeric, nil] weight - emit `WEIGHT <weight>`. Deprecated and
-      #   will be removed in the next major release: valkey-search accepts
-      #   only `1.0`, which is already the default.
+      # @param [Numeric, nil] weight - emit `WEIGHT <weight>`. Deprecated: valkey-search
+      #   accepts only `1.0`, which is already the default.
       def initialize(name, as: nil, sortable: false, no_stem: false, weight: nil)
         super(name, as: as)
         # TODO: Remove sortable: and weight: in the next major release (#469).
-        if sortable
-          Search.warn_deprecated("TextField sortable: is deprecated and will be removed in the next major release")
-        end
-        unless weight.nil?
-          Search.warn_deprecated("TextField weight: is deprecated and will be removed in the next major release")
-        end
+        Search.warn_deprecated("TextField sortable: is deprecated") if sortable
+        Search.warn_deprecated("TextField weight: is deprecated") unless weight.nil?
 
         @sortable = sortable
         @no_stem = no_stem
@@ -90,15 +85,13 @@ class Valkey
       # @param [String, nil] as - optional attribute alias
       # @param [String, nil] separator - emit `SEPARATOR <sep>`
       # @param [Boolean] case_sensitive - emit CASESENSITIVE
-      # @param [Boolean] sortable - emit SORTABLE. Deprecated and will be removed in the next
-      #   major release: valkey-search only reports it in FT.INFO and it does not affect
-      #   indexing or queries, so any field can be used with SORTBY.
+      # @param [Boolean] sortable - emit SORTABLE. Deprecated: valkey-search only reports it
+      #   in FT.INFO and it does not affect indexing or queries, so any field can be used
+      #   with SORTBY.
       def initialize(name, as: nil, separator: nil, case_sensitive: false, sortable: false)
         super(name, as: as)
         # TODO: Remove sortable: in the next major release (#469).
-        if sortable
-          Search.warn_deprecated("TagField sortable: is deprecated and will be removed in the next major release")
-        end
+        Search.warn_deprecated("TagField sortable: is deprecated") if sortable
         @separator = separator
         @case_sensitive = case_sensitive
         @sortable = sortable
@@ -123,15 +116,13 @@ class Valkey
     class NumericField < Field
       # @param [String] name - the field identifier
       # @param [String, nil] as - optional attribute alias
-      # @param [Boolean] sortable - emit SORTABLE. Deprecated and will be removed in the next
-      #   major release: valkey-search only reports it in FT.INFO and it does not affect
-      #   indexing or queries, so any field can be used with SORTBY.
+      # @param [Boolean] sortable - emit SORTABLE. Deprecated: valkey-search only reports it
+      #   in FT.INFO and it does not affect indexing or queries, so any field can be used
+      #   with SORTBY.
       def initialize(name, as: nil, sortable: false)
         super(name, as: as)
         # TODO: Remove sortable: in the next major release (#469).
-        if sortable
-          Search.warn_deprecated("NumericField sortable: is deprecated and will be removed in the next major release")
-        end
+        Search.warn_deprecated("NumericField sortable: is deprecated") if sortable
         @sortable = sortable
       end
 

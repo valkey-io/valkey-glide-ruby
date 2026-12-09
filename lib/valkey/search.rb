@@ -13,8 +13,7 @@ class Valkey
 
     # Query dialects accepted by Valkey-native search (only DIALECT 2).
     #
-    # @deprecated Will be removed in the next major release with the `dialect:`
-    #   options: valkey-search supports only DIALECT 2, which is also the default.
+    # @deprecated Valkey-search supports only DIALECT 2, which is also the default.
     DIALECTS = [2].freeze
     # FT.AGGREGATE REDUCE functions with a {Reducer} class method. Not
     # enforced as a closed set — {Reducer.new} accepts any function name so a
@@ -77,8 +76,7 @@ class Valkey
     #
     # @raise [ArgumentError] when the dialect is unsupported
     #
-    # @deprecated Will be removed in the next major release with the `dialect:`
-    #   options: valkey-search supports only DIALECT 2, which is also the default.
+    # @deprecated Valkey-search supports only DIALECT 2, which is also the default.
     def self.normalize_dialect(dialect)
       # TODO: Remove normalize_dialect in the next major release (#469).
       return nil if dialect.nil?

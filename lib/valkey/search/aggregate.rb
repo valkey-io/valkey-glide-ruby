@@ -307,8 +307,8 @@ class Valkey
       # @param [Boolean] verbatim - emit VERBATIM
       # @param [Boolean] in_order - emit INORDER
       # @param [Integer, nil] slop - emit `SLOP <n>`
-      # @param [Integer, nil] dialect - emit `DIALECT <n>`. Deprecated and will be removed in the
-      #   next major release: valkey-search supports only DIALECT 2, which is also the default.
+      # @param [Integer, nil] dialect - emit `DIALECT <n>`. Deprecated: valkey-search supports
+      #   only DIALECT 2, which is also the default.
       # @param [Integer, nil] timeout - emit `TIMEOUT <ms>`
       # @param [Boolean] add_scores - exposes the relevance score as a
       #   pipeline field named `__score` (valkey-search 1.3.0). `__score`
@@ -337,10 +337,7 @@ class Valkey
         @slop = slop
         # TODO: Remove dialect: in the next major release (#469).
         @dialect = Search.normalize_dialect(dialect)
-        unless dialect.nil?
-          Search.warn_deprecated("AggregateOptions dialect: is deprecated and will be removed in the next " \
-                                 "major release")
-        end
+        Search.warn_deprecated("AggregateOptions dialect: is deprecated") unless dialect.nil?
         @timeout = timeout
         @add_scores = add_scores
         @with_cursor = with_cursor
