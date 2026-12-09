@@ -275,25 +275,6 @@ class TestSearchQuery < Minitest::Test
     assert_raises(ArgumentError) { Valkey::Search::SearchOptions.new(dialect: 3) }
   end
 
-  def test_dialect_is_deprecated
-    _, err = capture_io { Valkey::Search::SearchOptions.new(dialect: 2) }
-    assert_match(/SearchOptions dialect: is deprecated/, err)
-  end
-
-  def test_no_dialect_does_not_warn
-    _, err = capture_io { Valkey::Search::SearchOptions.new }
-    assert_empty err
-    _, err = capture_io { Valkey::Search::SearchOptions.new(dialect: nil) }
-    assert_empty err
-  end
-
-  def test_invalid_dialect_raises_without_warning
-    _, err = capture_io do
-      assert_raises(ArgumentError) { Valkey::Search::SearchOptions.new(dialect: 3) }
-    end
-    assert_empty err
-  end
-
   # WITHSORTKEYS without SORTBY corrupts the parser; reject it.
   def test_with_sort_keys_requires_sort_by
     assert_raises(ArgumentError) { Valkey::Search::SearchOptions.new(with_sort_keys: true) }

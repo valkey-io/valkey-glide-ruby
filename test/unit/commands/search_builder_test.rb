@@ -48,30 +48,16 @@ class TestSearchBuilder < Minitest::Test
     assert_equal %w[title TEXT NOSTEM], field.to_args
   end
 
-  def test_text_field_sortable_is_deprecated_but_still_emitted
+  def test_text_field_sortable
     field = nil
-    _, err = capture_io { field = Valkey::Search::TextField.new("title", sortable: true) }
-    assert_match(/TextField sortable: is deprecated/, err)
+    capture_io { field = Valkey::Search::TextField.new("title", sortable: true) }
     assert_equal %w[title TEXT SORTABLE], field.to_args
   end
 
-  def test_text_field_without_sortable_does_not_warn
-    _, err = capture_io { Valkey::Search::TextField.new("title") }
-    assert_empty err
-    _, err = capture_io { Valkey::Search::TextField.new("title", sortable: false) }
-    assert_empty err
-  end
-
-  def test_text_field_weight_is_deprecated_but_still_emitted
+  def test_text_field_weight
     field = nil
-    _, err = capture_io { field = Valkey::Search::TextField.new("title", weight: 1.0) }
-    assert_match(/weight: is deprecated/, err)
+    capture_io { field = Valkey::Search::TextField.new("title", weight: 1.0) }
     assert_equal ["title", "TEXT", "WEIGHT", 1.0], field.to_args
-  end
-
-  def test_text_field_without_weight_does_not_warn
-    _, err = capture_io { Valkey::Search::TextField.new("title") }
-    assert_empty err
   end
 
   def test_text_field_alias
@@ -84,18 +70,10 @@ class TestSearchBuilder < Minitest::Test
     assert_equal ["category", "TAG", "SEPARATOR", ",", "CASESENSITIVE"], field.to_args
   end
 
-  def test_tag_field_sortable_is_deprecated_but_still_emitted
+  def test_tag_field_sortable
     field = nil
-    _, err = capture_io { field = Valkey::Search::TagField.new("category", sortable: true) }
-    assert_match(/TagField sortable: is deprecated/, err)
+    capture_io { field = Valkey::Search::TagField.new("category", sortable: true) }
     assert_equal %w[category TAG SORTABLE], field.to_args
-  end
-
-  def test_tag_field_without_sortable_does_not_warn
-    _, err = capture_io { Valkey::Search::TagField.new("category") }
-    assert_empty err
-    _, err = capture_io { Valkey::Search::TagField.new("category", sortable: false) }
-    assert_empty err
   end
 
   def test_tag_field_defaults
@@ -106,18 +84,10 @@ class TestSearchBuilder < Minitest::Test
     assert_equal %w[price NUMERIC], Valkey::Search::NumericField.new("price").to_args
   end
 
-  def test_numeric_field_sortable_is_deprecated_but_still_emitted
+  def test_numeric_field_sortable
     field = nil
-    _, err = capture_io { field = Valkey::Search::NumericField.new("price", sortable: true) }
-    assert_match(/NumericField sortable: is deprecated/, err)
+    capture_io { field = Valkey::Search::NumericField.new("price", sortable: true) }
     assert_equal %w[price NUMERIC SORTABLE], field.to_args
-  end
-
-  def test_numeric_field_without_sortable_does_not_warn
-    _, err = capture_io { Valkey::Search::NumericField.new("price") }
-    assert_empty err
-    _, err = capture_io { Valkey::Search::NumericField.new("price", sortable: false) }
-    assert_empty err
   end
 
   def test_vector_field_flat

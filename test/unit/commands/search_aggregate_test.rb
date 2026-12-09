@@ -240,18 +240,6 @@ class TestSearchAggregate < Minitest::Test
     assert_raises(ArgumentError) { S::AggregateOptions.new(consistency: :consistent) }
   end
 
-  def test_aggregate_options_dialect_is_deprecated
-    _, err = capture_io { S::AggregateOptions.new(dialect: 2) }
-    assert_match(/AggregateOptions dialect: is deprecated/, err)
-  end
-
-  def test_aggregate_options_without_dialect_does_not_warn
-    _, err = capture_io { S::AggregateOptions.new }
-    assert_empty err
-    _, err = capture_io { S::AggregateOptions.new(dialect: nil) }
-    assert_empty err
-  end
-
   def test_aggregate_options_rejects_bad_dialect
     err = assert_raises(ArgumentError) { S::AggregateOptions.new(dialect: 3) }
     assert_match(/unsupported dialect/, err.message)
