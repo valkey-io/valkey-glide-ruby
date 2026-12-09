@@ -40,7 +40,7 @@ module Helper
     def create_basic_index(client, index, prefix)
       client.ft_create(
         index,
-        [Valkey::Search::TextField.new("title", sortable: true), Valkey::Search::NumericField.new("price")],
+        [Valkey::Search::TextField.new("title"), Valkey::Search::NumericField.new("price")],
         on: :hash, prefixes: [prefix]
       )
     end
