@@ -56,8 +56,8 @@ class Valkey
       def initialize(name, as: nil, sortable: false, no_stem: false, weight: nil)
         super(name, as: as)
         # TODO: Remove sortable: and weight: in the next major release (#469).
-        Search.warn_deprecated("TextField sortable: is deprecated") if sortable
-        Search.warn_deprecated("TextField weight: is deprecated") unless weight.nil?
+        warn("TextField sortable: is deprecated") if sortable
+        warn("TextField weight: is deprecated") unless weight.nil?
 
         @sortable = sortable
         @no_stem = no_stem
@@ -91,7 +91,7 @@ class Valkey
       def initialize(name, as: nil, separator: nil, case_sensitive: false, sortable: false)
         super(name, as: as)
         # TODO: Remove sortable: in the next major release (#469).
-        Search.warn_deprecated("TagField sortable: is deprecated") if sortable
+        warn("TagField sortable: is deprecated") if sortable
         @separator = separator
         @case_sensitive = case_sensitive
         @sortable = sortable
@@ -122,7 +122,7 @@ class Valkey
       def initialize(name, as: nil, sortable: false)
         super(name, as: as)
         # TODO: Remove sortable: in the next major release (#469).
-        Search.warn_deprecated("NumericField sortable: is deprecated") if sortable
+        warn("NumericField sortable: is deprecated") if sortable
         @sortable = sortable
       end
 

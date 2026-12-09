@@ -280,12 +280,6 @@ class TestSearchQuery < Minitest::Test
     assert_match(/SearchOptions dialect: is deprecated/, err)
   end
 
-  def test_dialect_keyword_warning_points_at_caller
-    client = FakeClient.new([0])
-    _, err = capture_io { client.ft_search("idx", "*", dialect: 2) }
-    assert_match(/\A#{Regexp.escape(__FILE__)}:\d+: warning: SearchOptions dialect: is deprecated/, err)
-  end
-
   def test_no_dialect_does_not_warn
     _, err = capture_io { Valkey::Search::SearchOptions.new }
     assert_empty err

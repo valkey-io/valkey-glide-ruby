@@ -337,7 +337,7 @@ class Valkey
         @slop = slop
         # TODO: Remove dialect: in the next major release (#469).
         @dialect = Search.normalize_dialect(dialect)
-        Search.warn_deprecated("AggregateOptions dialect: is deprecated") unless dialect.nil?
+        warn("AggregateOptions dialect: is deprecated") unless dialect.nil?
         @timeout = timeout
         @add_scores = add_scores
         @with_cursor = with_cursor

@@ -53,21 +53,6 @@ class Valkey
       end
     end
 
-    # Emit a deprecation warning attributed to the first caller outside the
-    # gem, so it points at user code whether the option was passed to a
-    # builder directly or as a keyword argument to a command method.
-    #
-    # @param [String] message - the deprecation message
-    #
-    # @return [void]
-    #
-    # @api private
-    def self.warn_deprecated(message)
-      library_root = File.expand_path("..", __dir__)
-      uplevel = caller_locations(0).index { |location| !location.absolute_path.to_s.start_with?(library_root) }
-      warn(message, uplevel: uplevel)
-    end
-
     # Validate a DIALECT value against the Valkey-native supported set.
     #
     # @param [Integer, nil] dialect - requested dialect (nil emits nothing)

@@ -78,7 +78,7 @@ class Valkey
         @slop = slop
         # TODO: Remove dialect: in the next major release (#469).
         @dialect = Search.normalize_dialect(dialect)
-        Search.warn_deprecated("SearchOptions dialect: is deprecated") unless dialect.nil?
+        warn("SearchOptions dialect: is deprecated") unless dialect.nil?
         @timeout = timeout
         @shard_scope = shard_scope.nil? ? nil : Search.lookup_token(Search::SHARD_SCOPES, shard_scope, "shard scope")
         @consistency = consistency.nil? ? nil : Search.lookup_token(Search::CONSISTENCY, consistency, "consistency")
