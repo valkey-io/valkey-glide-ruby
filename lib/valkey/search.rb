@@ -9,7 +9,11 @@ class Valkey
     SHARD_SCOPES = { all_shards: "ALLSHARDS", some_shards: "SOMESHARDS" }.freeze
     # Cluster consistency flags shared by SEARCH/AGGREGATE/INFO.
     CONSISTENCY = { consistent: "CONSISTENT", inconsistent: "INCONSISTENT" }.freeze
+    # TODO: Remove DIALECTS in the next major release (#469).
+
     # Query dialects accepted by Valkey-native search (only DIALECT 2).
+    #
+    # @deprecated Valkey-search supports only DIALECT 2, which is also the default.
     DIALECTS = [2].freeze
     # FT.AGGREGATE REDUCE functions with a {Reducer} class method. Not
     # enforced as a closed set — {Reducer.new} accepts any function name so a
@@ -56,7 +60,11 @@ class Valkey
     # @return [Integer, nil] the validated dialect
     #
     # @raise [ArgumentError] when the dialect is unsupported
+    #
+    # @deprecated Valkey-search supports only DIALECT 2, which is also the default.
+    # @api private
     def self.normalize_dialect(dialect)
+      # TODO: Remove normalize_dialect in the next major release (#469).
       return nil if dialect.nil?
       return dialect if DIALECTS.include?(dialect)
 

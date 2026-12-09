@@ -133,7 +133,7 @@ module FtAggregateTests
   end
 
   def test_aggregate_sortby_adjacent_limit_widens_retained_rows
-    @client.ft_create(@index, [Valkey::Search::NumericField.new("n", sortable: true)], on: :hash, prefixes: [@prefix])
+    @client.ft_create(@index, [Valkey::Search::NumericField.new("n")], on: :hash, prefixes: [@prefix])
     (1..20).each { |i| @client.hset("#{@prefix}d#{i}", "n", i.to_s) }
     poll_until_indexed(@client, @index, 20)
 

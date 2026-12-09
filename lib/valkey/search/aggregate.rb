@@ -292,8 +292,7 @@ class Valkey
     #         reducers: [Valkey::Search::Reducer.count(as: "total")]),
     #       Valkey::Search::SortBy.new("@total", :desc),
     #       Valkey::Search::Limit.new(0, 10),
-    #     ],
-    #     dialect: 2)
+    #     ])
     #
     # @see https://valkey.io/commands/ft.aggregate/
     class AggregateOptions
@@ -308,16 +307,13 @@ class Valkey
       # @param [Boolean] verbatim - emit VERBATIM
       # @param [Boolean] in_order - emit INORDER
       # @param [Integer, nil] slop - emit `SLOP <n>`
-      # @param [Integer, nil] dialect - emit `DIALECT <n>` (only 2 is valid)
+      # @param [Integer, nil] dialect - emit `DIALECT <n>`. Deprecated: valkey-search supports
+      #   only DIALECT 2, which is also the default.
       # @param [Integer, nil] timeout - emit `TIMEOUT <ms>`
       # @param [Boolean] add_scores - exposes the relevance score as a
       #   pipeline field named `__score` (valkey-search 1.3.0). `__score`
       #   can then be referenced like any other pipeline field in a
       #   {LoadField}, {Apply} expression, or a {SortBy} key.
-      # @param [String, nil] scorer - the scoring function used to compute
-      #   `__score` (valkey-search 1.3.0). `"BM25STD"` is currently the only
-      #   registered value. Has no visible effect unless combined with
-      #   `add_scores: true` (or inspected indirectly via a SORTBY on `__score`).
       # @param [WithCursor, nil] with_cursor - requests a paged reply instead
       #   of the whole result set at once. The reply shape becomes a
       #   two-element array of `[rows, cursor_id]`. A paged query, and every
@@ -328,7 +324,7 @@ class Valkey
       #   `with_cursor` is unaffected and still prefers replicas as normal.
       def initialize(clauses: nil, load: nil, params: nil, verbatim: false,
                      in_order: false, slop: nil, dialect: nil, timeout: nil,
-                     add_scores: false, scorer: nil, with_cursor: nil)
+                     add_scores: false, with_cursor: nil)
         @clauses = clauses || []
         unless @clauses.all?(AggregateClause)
           raise ArgumentError, "aggregate clauses must be Valkey::Search::AggregateClause objects"
@@ -339,10 +335,11 @@ class Valkey
         @verbatim = verbatim
         @in_order = in_order
         @slop = slop
+        # TODO: Remove dialect: in the next major release (#469).
         @dialect = Search.normalize_dialect(dialect)
+        warn("AggregateOptions dialect: is deprecated") unless dialect.nil?
         @timeout = timeout
         @add_scores = add_scores
-        @scorer = scorer
         @with_cursor = with_cursor
       end
 
@@ -358,7 +355,6 @@ class Valkey
         args.push("DIALECT", @dialect) unless @dialect.nil?
         @clauses.each { |clause| args.concat(clause.to_args) }
         args << "ADDSCORES" if @add_scores
-        args.push("SCORER", @scorer) unless @scorer.nil?
         args.concat(@with_cursor.to_args) unless @with_cursor.nil?
         args
       end
