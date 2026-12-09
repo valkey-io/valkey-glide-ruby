@@ -420,7 +420,6 @@ jobs:
     needs: [set-release-version, build-and-publish-gem, test-gem, test-gem-musl]
     if: >-
       github.event_name == 'push' &&
-      needs.build-and-publish-gem.outputs.published == 'true' &&
       contains(needs.set-release-version.outputs.RELEASE_VERSION, '-rc')
     runs-on: ubuntu-latest
     permissions:
