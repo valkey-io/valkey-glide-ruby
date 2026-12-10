@@ -85,14 +85,16 @@ module FtAggregateTests
     assert_equal 1, distinctish.length
     assert_equal 4, distinctish[0]["approx"].to_i
 
-    quantile = @client.ft_aggregate(
-      @index, "*",
-      clauses: [Valkey::Search::GroupBy.new(
-        ["@category"], reducers: [Valkey::Search::Reducer.quantile("@price", 1, as: "max_price")]
-      )]
-    )
-    assert_equal 1, quantile.length
-    assert_equal 40, quantile[0]["max_price"].to_f.round
+    { 0 => 10, 0.5 => 20, 1 => 40 }.each do |fraction, expected|
+      quantile = @client.ft_aggregate(
+        @index, "*",
+        clauses: [Valkey::Search::GroupBy.new(
+          ["@category"], reducers: [Valkey::Search::Reducer.quantile("@price", fraction, as: "q")]
+        )]
+      )
+      assert_equal 1, quantile.length
+      assert_equal expected, quantile[0]["q"].to_f.round, "QUANTILE #{fraction}"
+    end
   end
 
   def test_aggregate_vector_range
