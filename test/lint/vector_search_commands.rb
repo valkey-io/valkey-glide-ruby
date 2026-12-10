@@ -2,21 +2,7 @@
 
 module Lint
   module VectorSearchCommands
-    # Use the same path structure as RedisBloom for consistency
-    # In CI, modules are mounted to /tmp/modules
-    REDISEARCH_MODULE_PATH = "/tmp/modules/redisearch.so"
-    REDISEARCH_MODULE_NAME = "search"
     TEST_INDEX = "test_vec_idx"
-
-    def setup
-      super
-      # Check if RediSearch module is already loaded
-      @module_was_loaded = redisearch_loaded?
-    rescue Valkey::CommandError => e
-      # If MODULE or FT commands aren't enabled, we can't check if module is loaded
-      @module_was_loaded = false if e.message.include?("unknown command") ||
-                                    e.message.include?("MODULE command not allowed")
-    end
 
     def teardown
       # Clean up database 0 (where indexes are created)
@@ -40,20 +26,6 @@ module Lint
 
       # Flush database 0 to clean up any leftover data
       r.flushdb
-
-      # Only unload module if we loaded it
-      if !@module_was_loaded && redisearch_loaded?
-        begin
-          r.module_unload(REDISEARCH_MODULE_NAME)
-        rescue Valkey::CommandError => e
-          # RediSearch might not support unloading in some versions, or MODULE command
-          # may not be allowed (e.g., enable-module-command not set on server)
-          unless e.message.include?("can't unload") || e.message.include?("data types") ||
-                 e.message.include?("MODULE command not allowed")
-            warn "Warning: Unexpected error unloading RediSearch: #{e.message}"
-          end
-        end
-      end
     rescue StandardError => e
       warn "Warning: Error in teardown: #{e.message}"
     ensure
@@ -71,19 +43,17 @@ module Lint
     end
 
     def test_ft_list
-      ensure_redisearch_loaded
+      skip_unless_search_module_loaded
 
       with_db0 do
         # Should return an array (might be empty if no indexes)
         list = r.ft_list
         assert_kind_of Array, list
       end
-    rescue Valkey::CommandError => e
-      skip_if_redisearch_unavailable(e)
     end
 
     def test_ft_create_basic
-      ensure_redisearch_loaded
+      skip_unless_search_module_loaded
 
       with_db0 do
         # Create a simple text index
@@ -96,12 +66,10 @@ module Lint
         list = r.ft_list
         assert list.include?(TEST_INDEX), "Index should exist after creation"
       end
-    rescue Valkey::CommandError => e
-      skip_if_redisearch_unavailable(e)
     end
 
     def test_ft_create_with_vector_field
-      ensure_redisearch_loaded
+      skip_unless_search_module_loaded
 
       with_db0 do
         # Create an index with a vector field
@@ -117,12 +85,10 @@ module Lint
         list = r.ft_list
         assert list.include?(TEST_INDEX), "Index should exist after creation"
       end
-    rescue Valkey::CommandError => e
-      skip_if_redisearch_unavailable(e)
     end
 
     def test_ft_info
-      ensure_redisearch_loaded
+      skip_unless_search_module_loaded
 
       with_db0 do
         # Create an index first
@@ -136,12 +102,10 @@ module Lint
         # Info should contain index_name
         assert info.key?("index_name"), "Info should contain index_name"
       end
-    rescue Valkey::CommandError => e
-      skip_if_redisearch_unavailable(e)
     end
 
     def test_ft_drop_index
-      ensure_redisearch_loaded
+      skip_unless_search_module_loaded
 
       with_db0 do
         # Create an index
@@ -159,12 +123,10 @@ module Lint
         list = r.ft_list
         assert !list.include?(TEST_INDEX), "Index should not exist after drop"
       end
-    rescue Valkey::CommandError => e
-      skip_if_redisearch_unavailable(e)
     end
 
     def test_ft_drop_index_preserves_documents
-      ensure_redisearch_loaded
+      skip_unless_search_module_loaded
 
       with_db0 do
         # Create an index
@@ -185,12 +147,10 @@ module Lint
         exists = r.exists("doc:1")
         assert_equal 1, exists, "Document should be preserved after FT.DROPINDEX on Valkey"
       end
-    rescue Valkey::CommandError => e
-      skip_if_redisearch_unavailable(e)
     end
 
     def test_ft_search_basic
-      ensure_redisearch_loaded
+      skip_unless_search_module_loaded
 
       with_db0 do
         # Create an index
@@ -209,12 +169,10 @@ module Lint
         assert_instance_of Valkey::Search::SearchResult, results
         assert_kind_of Integer, results.total_results
       end
-    rescue Valkey::CommandError => e
-      skip_if_redisearch_unavailable(e)
     end
 
     def test_ft_search_with_options
-      ensure_redisearch_loaded
+      skip_unless_search_module_loaded
 
       with_db0 do
         # Create an index
@@ -232,12 +190,10 @@ module Lint
         assert_instance_of Valkey::Search::SearchResult, results
         assert_operator results.documents.length, :<=, 1
       end
-    rescue Valkey::CommandError => e
-      skip_if_redisearch_unavailable(e)
     end
 
     def test_ft_aggregate
-      ensure_redisearch_loaded
+      skip_unless_search_module_loaded
 
       with_db0 do
         # Create an index
@@ -267,8 +223,6 @@ module Lint
         assert_equal 2, rows.length, "electronics and books should group into two rows"
         assert_equal 3, rows.sum { |h| Integer(h["count"]) }, "COUNT should total the three seeded docs"
       end
-    rescue Valkey::CommandError => e
-      skip_if_redisearch_unavailable(e)
     end
 
     # ------------------------------------------------------------------
@@ -282,22 +236,20 @@ module Lint
 
     # create index with text and numeric fields via the builder API.
     def test_ft_create_builder_text_and_numeric
-      ensure_redisearch_loaded
+      skip_unless_search_module_loaded
 
       with_db0 do
         result = r.ft_create(TEST_INDEX,
-                             [Valkey::Search::TextField.new("title", sortable: true),
-                              Valkey::Search::NumericField.new("price", sortable: true)])
+                             [Valkey::Search::TextField.new("title"),
+                              Valkey::Search::NumericField.new("price")])
         assert_equal "OK", result
         assert_includes r.ft_list, TEST_INDEX, "Index should exist after builder create"
       end
-    rescue Valkey::CommandError => e
-      skip_if_redisearch_unavailable(e)
     end
 
     # create index with an HNSW vector field via the builder API.
     def test_ft_create_builder_vector_hnsw
-      ensure_redisearch_loaded
+      skip_unless_search_module_loaded
 
       with_db0 do
         result = r.ft_create(TEST_INDEX,
@@ -312,13 +264,11 @@ module Lint
         assert_match(/HNSW/, info_text, "FT.INFO should report the HNSW algorithm")
         refute_match(/FLAT/, info_text, "an HNSW index should not report FLAT")
       end
-    rescue Valkey::CommandError => e
-      skip_if_redisearch_unavailable(e)
     end
 
     # create index with a FLAT vector field via the builder API.
     def test_ft_create_builder_vector_flat
-      ensure_redisearch_loaded
+      skip_unless_search_module_loaded
 
       with_db0 do
         result = r.ft_create(TEST_INDEX,
@@ -333,13 +283,11 @@ module Lint
         assert_match(/FLAT/, info_text, "FT.INFO should report the FLAT algorithm")
         assert_match(/\b128\b/, info_text, "FT.INFO should report the requested dimension")
       end
-    rescue Valkey::CommandError => e
-      skip_if_redisearch_unavailable(e)
     end
 
     # create index with a tag field via the builder API.
     def test_ft_create_builder_tag
-      ensure_redisearch_loaded
+      skip_unless_search_module_loaded
 
       with_db0 do
         result = r.ft_create(TEST_INDEX,
@@ -347,13 +295,11 @@ module Lint
         assert_equal "OK", result
         assert_includes r.ft_list, TEST_INDEX
       end
-    rescue Valkey::CommandError => e
-      skip_if_redisearch_unavailable(e)
     end
 
     # HASH data type + key prefixes: only prefixed keys are indexed.
     def test_ft_create_builder_prefix_only_indexes_matching_keys
-      ensure_redisearch_loaded
+      skip_unless_search_module_loaded
 
       with_db0 do
         opts = Valkey::Search::CreateOptions.new(on: :hash, prefixes: ["doc:"])
@@ -367,8 +313,6 @@ module Lint
         assert_instance_of Valkey::Search::SearchResult, results
         assert_equal 1, results.total_results, "only the doc:-prefixed key should be indexed"
       end
-    rescue Valkey::CommandError => e
-      skip_if_redisearch_unavailable(e)
     end
 
     # ------------------------------------------------------------------
@@ -380,7 +324,7 @@ module Lint
 
     # basic text search returns fields + total via SearchResult.
     def test_ft_search_builder_basic_text
-      ensure_redisearch_loaded
+      skip_unless_search_module_loaded
 
       with_db0 do
         r.ft_create(TEST_INDEX, [Valkey::Search::TextField.new("title")], on: :hash, prefixes: ["doc:"])
@@ -392,13 +336,11 @@ module Lint
         assert_equal 1, result.total_results
         assert_equal "hello world", result.documents.first.fields["title"]
       end
-    rescue Valkey::CommandError => e
-      skip_if_redisearch_unavailable(e)
     end
 
     # pagination via LIMIT returns only the requested page.
     def test_ft_search_builder_limit
-      ensure_redisearch_loaded
+      skip_unless_search_module_loaded
 
       with_db0 do
         r.ft_create(TEST_INDEX, [Valkey::Search::TextField.new("title")], on: :hash, prefixes: ["doc:"])
@@ -422,13 +364,11 @@ module Lint
         refute_equal page1.documents.first.key, page2.documents.first.key,
                      "offset 1 should return a different document than offset 0"
       end
-    rescue Valkey::CommandError => e
-      skip_if_redisearch_unavailable(e)
     end
 
     # field projection via RETURN limits returned fields.
     def test_ft_search_builder_return_fields
-      ensure_redisearch_loaded
+      skip_unless_search_module_loaded
 
       with_db0 do
         r.ft_create(TEST_INDEX,
@@ -442,18 +382,16 @@ module Lint
         assert_equal "hello", doc.fields["title"]
         refute doc.fields.key?("price"), "price should be projected out"
       end
-    rescue Valkey::CommandError => e
-      skip_if_redisearch_unavailable(e)
     end
 
     # sorting by a sortable field returns results in order.
     def test_ft_search_builder_sort_by
-      ensure_redisearch_loaded
+      skip_unless_search_module_loaded
 
       with_db0 do
         r.ft_create(TEST_INDEX,
                     [Valkey::Search::TextField.new("title"),
-                     Valkey::Search::NumericField.new("price", sortable: true)],
+                     Valkey::Search::NumericField.new("price")],
                     on: :hash, prefixes: ["doc:"])
         # Seed in descending price order so the *unsorted* reply order is wrong.
         # With only two ascending-by-accident documents, `assert_equal prices.sort,
@@ -476,13 +414,11 @@ module Lint
         assert_equal [30, 20, 10], desc.documents.map { |d| Integer(d.fields["price"]) },
                      "results should be descending by price"
       end
-    rescue Valkey::CommandError => e
-      skip_if_redisearch_unavailable(e)
     end
 
     # KNN vector similarity search returns nearest neighbors.
     def test_ft_search_builder_vector_knn
-      ensure_redisearch_loaded
+      skip_unless_search_module_loaded
 
       with_db0 do
         r.ft_create(TEST_INDEX,
@@ -494,7 +430,7 @@ module Lint
 
         query_vec = [1.0, 0.0, 0.0, 0.0].pack("f*")
         result = r.ft_search(TEST_INDEX, "*=>[KNN 2 @embedding $vec]",
-                             params: { vec: query_vec }, dialect: 2)
+                             params: { vec: query_vec })
         assert_instance_of Valkey::Search::SearchResult, result
         # KNN 2 over two indexed vectors must return both, and the nearest neighbour
         # must be doc:1 (identical to the query vector). Asserting order pins the
@@ -504,13 +440,11 @@ module Lint
         assert_equal "doc:1", result.documents.first.key,
                      "the vector identical to the query should rank first"
       end
-    rescue Valkey::CommandError => e
-      skip_if_redisearch_unavailable(e)
     end
 
     # NOCONTENT returns keys only (no field data).
     def test_ft_search_builder_no_content
-      ensure_redisearch_loaded
+      skip_unless_search_module_loaded
 
       with_db0 do
         r.ft_create(TEST_INDEX, [Valkey::Search::TextField.new("title")], on: :hash, prefixes: ["doc:"])
@@ -536,25 +470,22 @@ module Lint
         refute_includes Valkey::Search::SearchOptions.new.to_args, "NOCONTENT",
                         "NOCONTENT must not be emitted by default"
       end
-    rescue Valkey::CommandError => e
-      skip_if_redisearch_unavailable(e)
     end
 
     # query dialect 2 is accepted.
     def test_ft_search_builder_dialect
-      ensure_redisearch_loaded
+      skip_unless_search_module_loaded
 
       with_db0 do
         r.ft_create(TEST_INDEX, [Valkey::Search::TextField.new("title")], on: :hash, prefixes: ["doc:"])
         r.send_command(Valkey::RequestType::HSET, ["doc:1", "title", "hello"])
         sleep 0.1
 
-        result = r.ft_search(TEST_INDEX, "hello", dialect: 2)
+        result = nil
+        capture_io { result = r.ft_search(TEST_INDEX, "hello", dialect: 2) }
         assert_instance_of Valkey::Search::SearchResult, result
         assert_equal 1, result.total_results
       end
-    rescue Valkey::CommandError => e
-      skip_if_redisearch_unavailable(e)
     end
 
     # ------------------------------------------------------------------
@@ -571,7 +502,7 @@ module Lint
     def seed_products_for_aggregate
       r.ft_create(TEST_INDEX,
                   [Valkey::Search::TagField.new("category"),
-                   Valkey::Search::NumericField.new("price", sortable: true)],
+                   Valkey::Search::NumericField.new("price")],
                   on: :hash, prefixes: ["product:"])
       r.send_command(Valkey::RequestType::HSET, ["product:1", "category", "electronics", "price", "100"])
       r.send_command(Valkey::RequestType::HSET, ["product:2", "category", "electronics", "price", "200"])
@@ -582,7 +513,7 @@ module Lint
 
     # GROUPBY (>=1 property) with COUNT and SUM reducers over live data.
     def test_ft_aggregate_builder_groupby_reducers
-      ensure_redisearch_loaded
+      skip_unless_search_module_loaded
 
       with_db0 do
         seed_products_for_aggregate
@@ -602,7 +533,7 @@ module Lint
                                        Valkey::Search::Reducer.sum("@price", as: "total")
                                      ]
                                    )
-                                 ], dialect: 2)
+                                 ])
         # glide-core normalizes FT.AGGREGATE into an Array of Hash rows.
         rows = aggregate_rows(results)
         assert_equal 2, rows.length, "two seeded categories should group into two rows"
@@ -619,8 +550,6 @@ module Lint
         assert_equal 2, Integer(by_category["books"]["count"])
         assert_equal 80, Integer(by_category["books"]["total"]), "50 + 30"
       end
-    rescue Valkey::CommandError => e
-      skip_if_redisearch_unavailable(e)
     end
 
     # `"*"` as an FT.AGGREGATE query is version-dependent server behavior, not
@@ -636,7 +565,7 @@ module Lint
     # against a local build past that fix. Assert what should hold either way,
     # rather than assuming one server version.
     def test_ft_aggregate_builder_wildcard_query_matches_all
-      ensure_redisearch_loaded
+      skip_unless_search_module_loaded
 
       with_db0 do
         seed_products_for_aggregate
@@ -649,7 +578,7 @@ module Lint
                              ["@category"],
                              reducers: [Valkey::Search::Reducer.count(as: "count")]
                            )
-                         ], dialect: 2)
+                         ])
         )
         as_hash = ->(rows) { rows.to_h { |h| [h["category"], Integer(h["count"])] } }
 
@@ -662,7 +591,7 @@ module Lint
                                ["@category"],
                                reducers: [Valkey::Search::Reducer.count(as: "count")]
                              )
-                           ], dialect: 2)
+                           ])
           )
         rescue Valkey::CommandError => e
           # Older module builds reject the bare wildcard outright. That is a
@@ -679,13 +608,11 @@ module Lint
         assert_equal as_hash.call(filtered), as_hash.call(wildcard),
                      "\"*\" should match every document, identically to a filter matching all of them"
       end
-    rescue Valkey::CommandError => e
-      skip_if_redisearch_unavailable(e)
     end
 
     # SORTBY (with MAX) is accepted and windows the grouped output.
     def test_ft_aggregate_builder_sortby_max
-      ensure_redisearch_loaded
+      skip_unless_search_module_loaded
 
       with_db0 do
         seed_products_for_aggregate
@@ -702,7 +629,7 @@ module Lint
                                      reducers: [Valkey::Search::Reducer.sum("@price", as: "total")]
                                    ),
                                    Valkey::Search::SortBy.new({ "@total" => :desc }, max: 1)
-                                 ], dialect: 2)
+                                 ])
         rows = aggregate_rows(results)
         assert_equal 1, rows.length, "SORTBY MAX 1 should window output to one row"
         assert(rows.all? { |h| h.key?("total") }, "SUM reducer alias should survive SORTBY")
@@ -710,13 +637,11 @@ module Lint
         assert_equal 300, Integer(rows.first["total"]),
                      "SORTBY @total DESC should surface the highest-total group first"
       end
-    rescue Valkey::CommandError => e
-      skip_if_redisearch_unavailable(e)
     end
 
     # FILTER is accepted and prunes rows that fail the predicate.
     def test_ft_aggregate_builder_filter
-      ensure_redisearch_loaded
+      skip_unless_search_module_loaded
 
       with_db0 do
         seed_products_for_aggregate
@@ -733,7 +658,7 @@ module Lint
                              ["@category"], reducers: [Valkey::Search::Reducer.sum("@price", as: "total")]
                            ),
                            Valkey::Search::Filter.new("@total > 100")
-                         ], dialect: 2)
+                         ])
         )
         dropped = aggregate_rows(
           r.ft_aggregate(TEST_INDEX, "@price:[0 +inf]",
@@ -743,19 +668,17 @@ module Lint
                              ["@category"], reducers: [Valkey::Search::Reducer.sum("@price", as: "total")]
                            ),
                            Valkey::Search::Filter.new("@total > 1000")
-                         ], dialect: 2)
+                         ])
         )
         assert_equal 1, kept.length, "FILTER @total > 100 should keep only the electronics group"
         assert_equal 300, Integer(kept.first["total"])
         assert_empty dropped, "FILTER @total > 1000 should drop all rows"
       end
-    rescue Valkey::CommandError => e
-      skip_if_redisearch_unavailable(e)
     end
 
     # APPLY adds a computed field to each row.
     def test_ft_aggregate_builder_apply
-      ensure_redisearch_loaded
+      skip_unless_search_module_loaded
 
       with_db0 do
         seed_products_for_aggregate
@@ -768,7 +691,7 @@ module Lint
                                      reducers: [Valkey::Search::Reducer.sum("@price", as: "total")]
                                    ),
                                    Valkey::Search::Apply.new("@total * 2", as: "double_total")
-                                 ], dialect: 2)
+                                 ])
         rows = aggregate_rows(results)
         assert_equal 2, rows.length, "APPLY should preserve both grouped rows"
         assert(rows.all? { |h| h.key?("double_total") }, "APPLY should add double_total to every row")
@@ -779,13 +702,11 @@ module Lint
                        "double_total should be twice total for #{h['category']}"
         end
       end
-    rescue Valkey::CommandError => e
-      skip_if_redisearch_unavailable(e)
     end
 
     # LIMIT windows the pipeline output.
     def test_ft_aggregate_builder_limit
-      ensure_redisearch_loaded
+      skip_unless_search_module_loaded
 
       with_db0 do
         seed_products_for_aggregate
@@ -803,7 +724,7 @@ module Lint
                                        ["@category"],
                                        reducers: [Valkey::Search::Reducer.count(as: "count")]
                                      )
-                                   ], dialect: 2)
+                                   ])
         assert_equal 2, aggregate_rows(unlimited).length,
                      "two seeded categories should group into two rows without LIMIT"
 
@@ -815,12 +736,10 @@ module Lint
                                      reducers: [Valkey::Search::Reducer.count(as: "count")]
                                    ),
                                    Valkey::Search::Limit.new(0, 1)
-                                 ], dialect: 2)
+                                 ])
         rows = aggregate_rows(results)
         assert_equal 1, rows.length, "LIMIT 0 1 should return exactly one row"
       end
-    rescue Valkey::CommandError => e
-      skip_if_redisearch_unavailable(e)
     end
 
     # ------------------------------------------------------------------
@@ -829,7 +748,7 @@ module Lint
 
     # ft_info (plain and scoped) returns index metadata as a Hash.
     def test_ft_info_builder_metadata
-      ensure_redisearch_loaded
+      skip_unless_search_module_loaded
 
       with_db0 do
         r.ft_create(TEST_INDEX,
@@ -848,13 +767,11 @@ module Lint
         scoped_name = scoped["index_name"] || scoped["index_name".upcase] || scoped[:index_name]
         assert_equal TEST_INDEX, scoped_name.to_s, "scoped info should report the index name"
       end
-    rescue Valkey::CommandError => e
-      skip_if_redisearch_unavailable(e)
     end
 
     # ft_drop_index removes the index from ft_list; documents survive.
     def test_ft_drop_index_builder_preserves_documents
-      ensure_redisearch_loaded
+      skip_unless_search_module_loaded
 
       with_db0 do
         r.ft_create(TEST_INDEX, [Valkey::Search::TextField.new("title")],
@@ -872,13 +789,11 @@ module Lint
         value = r.send_command(Valkey::RequestType::HGET, ["doc:1", "title"])
         assert_equal "keep me", value, "document should survive FT.DROPINDEX"
       end
-    rescue Valkey::CommandError => e
-      skip_if_redisearch_unavailable(e)
     end
 
     # ft_list includes a builder-created index.
     def test_ft_list_includes_builder_index
-      ensure_redisearch_loaded
+      skip_unless_search_module_loaded
 
       with_db0 do
         r.ft_create(TEST_INDEX, [Valkey::Search::TextField.new("title")],
@@ -887,8 +802,6 @@ module Lint
         assert_kind_of Array, list
         assert_includes list, TEST_INDEX, "ft_list should include the builder-created index"
       end
-    rescue Valkey::CommandError => e
-      skip_if_redisearch_unavailable(e)
     end
 
     private
@@ -910,7 +823,7 @@ module Lint
       end
     end
 
-    # RediSearch requires database 0, so we wrap operations to ensure we're on the right DB
+    # Search indexes require database 0, so we wrap operations to ensure we're on the right DB
     def with_db0(&block)
       r.select(0)
       result = block.call
@@ -924,54 +837,12 @@ module Lint
       end
     end
 
-    def redisearch_loaded?
-      # Try to get list of indexes - if it works, RediSearch is loaded
+    def skip_unless_search_module_loaded
       with_db0 { r.ft_list }
-      true
     rescue Valkey::CommandError => e
-      return false if e.message.include?("unknown command") ||
-                      e.message.include?("MODULE command not allowed")
+      raise e unless e.message.include?("unknown command")
 
-      raise
-    end
-
-    def ensure_redisearch_loaded
-      return if redisearch_loaded?
-
-      # Try to load the search module. MODULE LOAD is sent via send_command
-      # rather than a #module_load helper: the ModuleCommands mixin is not
-      # included on Valkey, so calling r.module_load would raise NoMethodError
-      # (not a CommandError) and escape the rescue below.
-      begin
-        r.send_command(Valkey::RequestType::MODULE_LOAD, [REDISEARCH_MODULE_PATH])
-        sleep 0.2 # Give module time to initialize
-      rescue Valkey::CommandError => e
-        if e.message.include?("No such file") || e.message.include?("cannot open")
-          skip("RediSearch module file not available at #{REDISEARCH_MODULE_PATH}")
-        elsif e.message.include?("MODULE command not allowed")
-          skip("MODULE commands not enabled")
-        elsif e.message.include?("unknown command")
-          skip("MODULE command not supported on this server version")
-        elsif e.message.include?("Error loading the extension")
-          skip("RediSearch module failed to load on this engine")
-        else
-          # Any other load failure means search is unavailable here — skip
-          # rather than fail the whole suite on a non-module server.
-          skip("RediSearch module could not be loaded: #{e.message}")
-        end
-      end
-    end
-
-    def skip_if_redisearch_unavailable(error)
-      if error.message.include?("unknown command")
-        skip("RediSearch commands not available")
-      elsif error.message.include?("MODULE command not allowed")
-        skip("MODULE commands not enabled")
-      elsif error.message.include?("No such file") || error.message.include?("cannot open")
-        skip("RediSearch module file not available")
-      else
-        raise
-      end
+      skip("Search commands not available")
     end
   end
 end
