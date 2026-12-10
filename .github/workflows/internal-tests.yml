@@ -36,11 +36,6 @@ on:
         description: "Result state reported by .github/scripts/internal_tests.py."
         value: ${{ jobs.start.outputs.state }}
 
-  # TEMPORARY: smoke-tests this workflow from its draft PR. Remove before review.
-  push:
-    branches:
-      - agent/483/internal-tests
-
 permissions:
   contents: read
   id-token: write
@@ -58,11 +53,9 @@ jobs:
       run-id: ${{ steps.start.outputs.run-id }}
       state: ${{ steps.start.outputs.state }}
     env:
-      # TEMPORARY: fixed smoke inputs for the draft-PR push trigger. A called
-      # workflow sees the caller's event, so match the branch, not the event.
-      VERSION: ${{ github.ref == 'refs/heads/agent/483/internal-tests' && '1.2.0-rc1' || inputs.version }}
-      MODE: ${{ github.ref == 'refs/heads/agent/483/internal-tests' && 'smoke' || inputs.mode }}
-      FORCE: ${{ github.ref != 'refs/heads/agent/483/internal-tests' && inputs.force }}
+      VERSION: ${{ inputs.version }}
+      MODE: ${{ inputs.mode }}
+      FORCE: ${{ inputs.force }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -102,26 +95,3 @@ jobs:
             args+=(--force)
           fi
           python .github/scripts/internal_tests.py "${args[@]}"
-
-      # TEMPORARY: confirms the role denies a buildspec override in a real
-      # request, which the IAM policy simulator cannot prove. Remove before review.
-      - name: Check that a buildspec override is denied
-        if: github.ref == 'refs/heads/agent/483/internal-tests'
-        env:
-          INTERNAL_TESTS_PROJECT: ${{ secrets.INTERNAL_TESTS_PROJECT }}
-        run: |
-          buildspec=$'version: 0.2\nphases:\n  build:\n    commands:\n      - echo override-check'
-          if out=$(aws codebuild start-build --project-name "$INTERNAL_TESTS_PROJECT" \
-                     --buildspec-override "$buildspec" \
-                     --environment-variables-override "name=GIT_BRANCH,value=v${VERSION},type=PLAINTEXT" \
-                     --query build.id --output text 2>&1); then
-            aws codebuild stop-build --id "$out" > /dev/null
-            echo "::error::A buildspec override was accepted; the build was stopped. Run ID: ${out#*:}"
-            exit 1
-          fi
-          if [[ "$out" == *AccessDenied* ]]; then
-            echo "Buildspec override denied as expected"
-          else
-            echo "::error::start-build failed for a reason other than AccessDenied"
-            exit 1
-          fi
