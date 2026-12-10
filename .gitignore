@@ -74,3 +74,6 @@ Gemfile.lock
 *.pem
 *.crt
 *.key
+
+# Python bytecode from the CI scripts in .github/scripts
+__pycache__/

@@ -413,3 +413,23 @@ jobs:
         run: |
           rm -rf lib/
           ruby test/smoke_test.rb
+
+  internal-tests:
+    name: Internal Test Suite
+    needs: [set-release-version, build-and-publish-gem, test-gem, test-gem-musl]
+    # Every published RC. Stable releases and unpublished manual runs skip it.
+    if: >-
+      needs.build-and-publish-gem.outputs.published == 'true' &&
+      contains(needs.set-release-version.outputs.RELEASE_VERSION, '-rc')
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/internal-tests.yml
+    with:
+      version: ${{ needs.set-release-version.outputs.RELEASE_VERSION }}
+      mode: start
+      force: false
+    secrets:
+      INTERNAL_TESTS_ROLE_ARN: ${{ secrets.INTERNAL_TESTS_ROLE_ARN }}
+      INTERNAL_TESTS_REGION: ${{ secrets.INTERNAL_TESTS_REGION }}
+      INTERNAL_TESTS_PROJECT: ${{ secrets.INTERNAL_TESTS_PROJECT }}

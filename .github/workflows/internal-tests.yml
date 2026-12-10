@@ -1,0 +1,127 @@
+name: Ruby - Internal Test Suite
+
+# Starts the internal test suite for a release tag and records its Run ID; the
+# results are reviewed separately. Called by cd.yml. The AWS role, region, and
+# project come from secrets so that GitHub masks them in this public log.
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: "Release version, X.Y.Z or X.Y.Z-rcN. The tag vVERSION must exist."
+        required: true
+        type: string
+      mode:
+        description: "start runs the full suite; smoke starts the build and stops it before any tests run."
+        required: false
+        type: string
+        default: start
+      force:
+        description: "Start a new run even if one already ran or is running for this version."
+        required: false
+        type: boolean
+        default: false
+    secrets:
+      INTERNAL_TESTS_ROLE_ARN:
+        required: true
+      INTERNAL_TESTS_REGION:
+        required: true
+      INTERNAL_TESTS_PROJECT:
+        required: true
+    outputs:
+      run-id:
+        description: "Run ID (build UUID) of the started or reused run; empty if none."
+        value: ${{ jobs.start.outputs.run-id }}
+      state:
+        description: "Result state reported by .github/scripts/internal_tests.py."
+        value: ${{ jobs.start.outputs.state }}
+
+  # TEMPORARY: smoke-tests this workflow from its draft PR. Remove before review.
+  push:
+    branches:
+      - agent/483/internal-tests
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  start:
+    name: Start internal test suite
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    # The suite's cleanup deletes every test cluster of the project, so runs must not overlap.
+    concurrency:
+      group: ruby-internal-tests
+      cancel-in-progress: false
+    outputs:
+      run-id: ${{ steps.start.outputs.run-id }}
+      state: ${{ steps.start.outputs.state }}
+    env:
+      # TEMPORARY: fixed smoke inputs for the draft-PR push trigger. A called
+      # workflow sees the caller's event, so match the branch, not the event.
+      VERSION: ${{ github.ref == 'refs/heads/agent/483/internal-tests' && '1.2.0-rc1' || inputs.version }}
+      MODE: ${{ github.ref == 'refs/heads/agent/483/internal-tests' && 'smoke' || inputs.mode }}
+      FORCE: ${{ github.ref != 'refs/heads/agent/483/internal-tests' && inputs.force }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check that the release tag exists
+        run: |
+          if ! git ls-remote --exit-code --tags origin "refs/tags/v${VERSION}" > /dev/null; then
+            echo "Tag v${VERSION} does not exist" >&2
+            exit 1
+          fi
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install script dependencies
+        run: python -m pip install --disable-pip-version-check -r .github/scripts/requirements.txt
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ secrets.INTERNAL_TESTS_ROLE_ARN }}
+          role-session-name: ruby-internal-tests-${{ github.run_id }}
+          aws-region: ${{ secrets.INTERNAL_TESTS_REGION }}
+          mask-aws-account-id: true
+
+      - name: Start internal test suite
+        id: start
+        env:
+          INTERNAL_TESTS_PROJECT: ${{ secrets.INTERNAL_TESTS_PROJECT }}
+        run: |
+          args=(--version "$VERSION" --mode "$MODE")
+          if [[ "$FORCE" == "true" ]]; then
+            args+=(--force)
+          fi
+          python .github/scripts/internal_tests.py "${args[@]}"
+
+      # TEMPORARY: confirms the role denies a buildspec override in a real
+      # request, which the IAM policy simulator cannot prove. Remove before review.
+      - name: Check that a buildspec override is denied
+        if: github.ref == 'refs/heads/agent/483/internal-tests'
+        env:
+          INTERNAL_TESTS_PROJECT: ${{ secrets.INTERNAL_TESTS_PROJECT }}
+        run: |
+          buildspec=$'version: 0.2\nphases:\n  build:\n    commands:\n      - echo override-check'
+          if out=$(aws codebuild start-build --project-name "$INTERNAL_TESTS_PROJECT" \
+                     --buildspec-override "$buildspec" \
+                     --environment-variables-override "name=GIT_BRANCH,value=v${VERSION},type=PLAINTEXT" \
+                     --query build.id --output text 2>&1); then
+            aws codebuild stop-build --id "$out" > /dev/null
+            echo "::error::A buildspec override was accepted; the build was stopped. Run ID: ${out#*:}"
+            exit 1
+          fi
+          if [[ "$out" == *AccessDenied* ]]; then
+            echo "Buildspec override denied as expected"
+          else
+            echo "::error::start-build failed for a reason other than AccessDenied"
+            exit 1
+          fi
