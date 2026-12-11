@@ -1,0 +1,67 @@
+name: Ruby Polyglot
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        description: Ruby GLIDE tag to test
+        type: string
+        required: true
+      start_tests:
+        description: Start the suite after the release gates pass
+        type: boolean
+        default: false
+    secrets:
+      POLYGLOT_ROLE_ARN:
+        required: true
+      INTERNAL_TESTS_REGION:
+        required: true
+      POLYGLOT_FUNCTION_NAME:
+        required: true
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Ruby GLIDE tag to test, e.g. v1.2.0 or v1.2.0-rc1
+        type: string
+        required: false
+      start_tests:
+        description: Start the full suite (leave unchecked to check access only)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  polyglot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install script dependencies
+        run: python -m pip install --disable-pip-version-check -r .github/scripts/requirements.txt
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ secrets.POLYGLOT_ROLE_ARN }}
+          role-session-name: polyglot-${{ github.run_id }}-${{ github.run_attempt }}
+          aws-region: ${{ secrets.INTERNAL_TESTS_REGION }}
+          mask-aws-account-id: true
+
+      - name: Check access or start tests
+        env:
+          POLYGLOT_FUNCTION_NAME: ${{ secrets.POLYGLOT_FUNCTION_NAME }}
+          RELEASE_TAG: ${{ inputs.tag }}
+          START_TESTS: ${{ inputs.start_tests }}
+        run: python .github/scripts/polyglot.py

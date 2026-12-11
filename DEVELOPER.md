@@ -93,6 +93,18 @@ bundle exec rake test:modules
 
 The suite requires Search 1.3 with `search.emulate-release` 1.3.0. A preflight (`rake test:modules_preflight`, run automatically by `test:modules`) checks every server once and aborts before any test if either is older.
 
+### Ruby Polyglot
+
+After an RC1 tag push publishes the gem and both gem smoke-test jobs pass, CD starts Polyglot for that exact tag. Later RC tag pushes skip Polyglot. A manual CD publication can also start it for a later RC when you select the matching tag as the workflow ref. Stable releases and unpublished CD builds skip Polyglot.
+
+Run the **Ruby Polyglot** workflow to check access to the internal test suite. The default uses a Lambda dry run. To start the full suite, select **Start the full suite** and enter the exact Ruby GLIDE tag. For example, this command starts the suite for `v1.2.0-rc1`.
+
+```bash
+gh workflow run polyglot.yml --ref main -f start_tests=true -f tag=v1.2.0-rc1
+```
+
+`--ref` selects the workflow revision and `tag` selects the client version under test. The job summary shows the run UUID once the build is accepted. Each start requests a new build.
+
 ## RuboCop
 
 ```bash
