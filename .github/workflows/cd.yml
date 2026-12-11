@@ -413,3 +413,44 @@ jobs:
         run: |
           rm -rf lib/
           ruby test/smoke_test.rb
+
+  create-rc-release:
+    name: Create GitHub RC release
+    needs: [set-release-version, build-and-publish-gem, test-gem, test-gem-musl]
+    if: >-
+      github.event_name == 'push' &&
+      contains(needs.set-release-version.outputs.RELEASE_VERSION, '-rc')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ github.ref_name }}
+      RELEASE_VERSION: ${{ needs.set-release-version.outputs.RELEASE_VERSION }}
+
+    steps:
+      - name: Create prerelease
+        shell: bash
+        run: |
+          if URL=$(gh release view "$TAG" --json url -q .url 2>/dev/null); then
+            echo "GitHub release already exists: $URL" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          # Release notes are copied from the draft release for the stable version (v1.2.0 for v1.2.0-rc1).
+          # draft-release.yml regenerates that draft with release-drafter on every push to the release-X.Y
+          # branch, so each RC copies the notes as they stand when it is released.
+          STABLE_TAG="v${RELEASE_VERSION%-rc*}"
+          NOTES=$(gh api "repos/$GH_REPO/releases" --paginate \
+            --jq ".[] | select(.draft and .tag_name == \"$STABLE_TAG\") | .body")
+
+          NOTES_ARGS=(--generate-notes)
+          if [[ -n "$NOTES" ]]; then
+            # The stable tag does not exist yet, so point the compare link at the RC tag.
+            printf '%s\n' "${NOTES//"...$STABLE_TAG"/"...$TAG"}" > notes.md
+            NOTES_ARGS=(--notes-file notes.md)
+          fi
+
+          URL=$(gh release create "$TAG" --prerelease --title "$TAG" "${NOTES_ARGS[@]}")
+          echo "Created GitHub prerelease: $URL" >> "$GITHUB_STEP_SUMMARY"
