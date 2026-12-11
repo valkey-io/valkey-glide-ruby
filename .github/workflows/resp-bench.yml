@@ -1,0 +1,97 @@
+name: Ruby - resp-bench Performance Run
+
+# Starts a resp-bench performance run for a published release and exits once
+# the benchmark has started; the report is reviewed separately. The AWS role,
+# region, and dispatcher function come from secrets so that GitHub masks them
+# in this public log.
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: "Release version, X.Y.Z or X.Y.Z-rcN. The tag vVERSION must exist and the gem must be published."
+        required: true
+        type: string
+      mode:
+        description: "performance runs the full sweep; performance-smoke runs two short cases."
+        required: false
+        type: string
+        default: performance
+      prefix:
+        description: "Optional label added to the run ID."
+        required: false
+        type: string
+        default: ""
+    secrets:
+      RESP_BENCH_ROLE_ARN:
+        required: true
+      RESP_BENCH_REGION:
+        required: true
+      RESP_BENCH_FUNCTION:
+        required: true
+    outputs:
+      state:
+        description: "Result state reported by .github/scripts/resp_bench.py."
+        value: ${{ jobs.start.outputs.state }}
+
+  # TEMPORARY: smoke-tests this workflow from its draft PR. Remove before review.
+  push:
+    branches:
+      - agent/484/resp-bench
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  start:
+    name: Start resp-bench run
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    outputs:
+      state: ${{ steps.start.outputs.state }}
+    env:
+      # TEMPORARY: fixed smoke inputs for the draft-PR push trigger. A called
+      # workflow sees the caller's event, so match the branch, not the event.
+      VERSION: ${{ github.ref == 'refs/heads/agent/484/resp-bench' && '1.2.0-rc1' || inputs.version }}
+      MODE: ${{ github.ref == 'refs/heads/agent/484/resp-bench' && 'performance-smoke' || inputs.mode }}
+      PREFIX: ${{ github.ref == 'refs/heads/agent/484/resp-bench' && 'gh-check' || inputs.prefix }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check that the release tag exists
+        run: |
+          if ! git ls-remote --exit-code --tags origin "refs/tags/v${VERSION}" > /dev/null; then
+            echo "Tag v${VERSION} does not exist" >&2
+            exit 1
+          fi
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install script dependencies
+        run: python -m pip install --disable-pip-version-check -r .github/scripts/requirements.txt
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ secrets.RESP_BENCH_ROLE_ARN }}
+          role-session-name: ruby-resp-bench-${{ github.run_id }}
+          aws-region: ${{ secrets.RESP_BENCH_REGION }}
+          mask-aws-account-id: true
+
+      - name: Start resp-bench run
+        id: start
+        env:
+          RESP_BENCH_FUNCTION: ${{ secrets.RESP_BENCH_FUNCTION }}
+        run: |
+          args=(--version "$VERSION" --mode "$MODE")
+          if [[ -n "$PREFIX" ]]; then
+            args+=(--prefix "$PREFIX")
+          fi
+          python .github/scripts/resp_bench.py "${args[@]}"
