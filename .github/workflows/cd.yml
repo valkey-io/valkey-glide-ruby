@@ -413,3 +413,22 @@ jobs:
         run: |
           rm -rf lib/
           ruby test/smoke_test.rb
+
+  resp-bench:
+    name: resp-bench Performance Run
+    needs: [set-release-version, build-and-publish-gem, test-gem, test-gem-musl]
+    # Every published RC. Stable releases and unpublished manual runs skip it.
+    if: >-
+      needs.build-and-publish-gem.outputs.published == 'true' &&
+      contains(needs.set-release-version.outputs.RELEASE_VERSION, '-rc')
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/resp-bench.yml
+    with:
+      version: ${{ needs.set-release-version.outputs.RELEASE_VERSION }}
+      mode: performance
+    secrets:
+      RESP_BENCH_ROLE_ARN: ${{ secrets.RESP_BENCH_ROLE_ARN }}
+      RESP_BENCH_REGION: ${{ secrets.RESP_BENCH_REGION }}
+      RESP_BENCH_FUNCTION: ${{ secrets.RESP_BENCH_FUNCTION }}
