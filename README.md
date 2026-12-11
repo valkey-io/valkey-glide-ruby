@@ -10,7 +10,7 @@ Valkey General Language Independent Driver for the Enterprise (GLIDE) is the off
 - **Performance**: Optimized for high performance and low latency via the Rust-based GLIDE core.
 - **High Availability**: Cluster-aware routing, reconnection, and fault tolerance.
 - **Cross-Language Consistency**: Same core driver as Python, Java, Node.js, and Go clients.
-- **Observability**: Native OpenTelemetry tracing and client statistics.
+- **Observability**: Native OpenTelemetry tracing, client statistics, and process-wide logging.
 
 ## Documentation
 
@@ -125,6 +125,37 @@ client.get("foo")
 | `lazy_connect` | Delay the actual connection until the first command is sent |
 | `search_coordinator` | Cluster mode only. When `true`, routes `FT.SEARCH` and `FT.AGGREGATE` (without `WITH_CURSOR` or `LOCAL_ONLY`) to a random shard. Requires the valkey-search coordinator on every shard. Defaults to `false`. |
 | `periodic_checks` | Cluster topology health checks: `{ manual_interval: { duration_in_sec: N } }` or `{ disabled: true }`. Accepted (as a no-op) on standalone connections. |
+
+## Logging
+
+`Valkey::Logger` writes to the same native logger as the GLIDE core, to the console or to files.
+
+```ruby
+# Console logging at info level (configures only once per process)
+Valkey::Logger.init(level: :info)
+
+# File logging; replaces any existing configuration
+Valkey::Logger.set_logger_config(level: :debug, file_name: "my-app")
+
+Valkey::Logger.log(:info, "my-app", "service started")
+
+# Skip building expensive messages that would be filtered out
+Valkey::Logger.log(:debug, "my-app", expensive_dump) if Valkey::Logger.enabled?(:debug)
+
+# Attach an exception (class, message and backtrace are appended)
+begin
+  risky_call
+rescue StandardError => error
+  Valkey::Logger.log(:error, "my-app", "risky call failed", error: error)
+end
+
+# Disable logging
+Valkey::Logger.set_logger_config(level: :off)
+```
+
+Levels are `:error`, `:warn`, `:info`, `:debug`, `:trace` and `:off`; the default is `:warn`. The configuration is
+process-wide. Log files are written to the directory in `GLIDE_LOG_DIR` (default `./glide-logs`) and rotate hourly.
+Reconfiguring changes where future messages are written; earlier messages stay where they were.
 
 ## Forking Support
 
