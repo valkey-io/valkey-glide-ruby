@@ -734,6 +734,7 @@ class Valkey
       cmd[:args] = arg_ptrs
       cmd[:arg_count] = flattened_args.size
       cmd[:args_len] = arg_lens
+      cmd[:route_info] = FFI::Pointer::NULL
 
       cmds << cmd
       blocks << block
