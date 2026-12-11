@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Start a resp-bench performance run for a published Ruby GLIDE version.
+"""Start a resp-bench performance or stability run for a published Ruby GLIDE version.
 
 Invokes the resp-bench release dispatcher Lambda to start a run, then polls its
 status until the benchmark has started (or failed to). It never waits for
@@ -21,7 +21,7 @@ from botocore.config import Config
 from botocore.exceptions import BotoCoreError, ClientError
 
 VERSION_PATTERN = re.compile(r"(\d+\.\d+\.\d+)(?:-(rc\d+))?")
-MODES = ("performance", "performance-smoke")
+MODES = ("performance", "stability", "performance-smoke")
 
 POLL_SECONDS = 30
 START_POLLS = 100  # 50 minutes; the benchmark's readiness gate allows 45
