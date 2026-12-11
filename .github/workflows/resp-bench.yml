@@ -54,11 +54,6 @@ on:
         type: string
         default: ""
 
-  # TEMPORARY: smoke-tests this workflow from its draft PR. Remove before review.
-  push:
-    branches:
-      - agent/484/resp-bench
-
 permissions:
   contents: read
   id-token: write
@@ -71,11 +66,9 @@ jobs:
     outputs:
       state: ${{ steps.start.outputs.state }}
     env:
-      # TEMPORARY: fixed smoke inputs for the draft-PR push trigger. A called
-      # workflow sees the caller's event, so match the branch, not the event.
-      VERSION: ${{ github.ref == 'refs/heads/agent/484/resp-bench' && '1.2.0-rc1' || inputs.version }}
-      MODE: ${{ github.ref == 'refs/heads/agent/484/resp-bench' && 'performance' || inputs.mode }}
-      PREFIX: ${{ github.ref == 'refs/heads/agent/484/resp-bench' && 'gh-full' || inputs.prefix }}
+      VERSION: ${{ inputs.version }}
+      MODE: ${{ inputs.mode }}
+      PREFIX: ${{ inputs.prefix }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

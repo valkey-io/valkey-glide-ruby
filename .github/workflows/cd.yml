@@ -417,10 +417,11 @@ jobs:
   resp-bench:
     name: resp-bench Performance Run
     needs: [set-release-version, build-and-publish-gem, test-gem, test-gem-musl]
-    # Every published RC. Stable releases and unpublished manual runs skip it.
+    # Published RC1s and final releases. Later RCs and unpublished manual runs skip it.
     if: >-
       needs.build-and-publish-gem.outputs.published == 'true' &&
-      contains(needs.set-release-version.outputs.RELEASE_VERSION, '-rc')
+      (endsWith(needs.set-release-version.outputs.RELEASE_VERSION, '-rc1') ||
+       !contains(needs.set-release-version.outputs.RELEASE_VERSION, '-rc'))
     permissions:
       contents: read
       id-token: write
