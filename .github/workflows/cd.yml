@@ -414,7 +414,7 @@ jobs:
           rm -rf lib/
           ruby test/smoke_test.rb
 
-  resp-bench:
+  run-benchmark:
     name: resp-bench Performance Run
     needs: [set-release-version, build-and-publish-gem, test-gem, test-gem-musl]
     # Published RC1s and final releases. Later RCs and unpublished manual runs skip it.
@@ -434,7 +434,7 @@ jobs:
       RESP_BENCH_REGION: ${{ secrets.RESP_BENCH_REGION }}
       RESP_BENCH_FUNCTION: ${{ secrets.RESP_BENCH_FUNCTION }}
 
-  resp-bench-stability:
+  run-stability-check:
     name: resp-bench Stability Run
     needs: [set-release-version, build-and-publish-gem, test-gem, test-gem-musl]
     # Published RC1s and final releases. Later RCs and unpublished manual runs skip it.
