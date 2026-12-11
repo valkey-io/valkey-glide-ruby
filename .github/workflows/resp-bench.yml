@@ -34,6 +34,26 @@ on:
         description: "Result state reported by .github/scripts/resp_bench.py."
         value: ${{ jobs.start.outputs.state }}
 
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version, X.Y.Z or X.Y.Z-rcN. The tag vVERSION must exist and the gem must be published."
+        required: true
+        type: string
+      mode:
+        description: "performance runs the full sweep; performance-smoke runs two short cases."
+        required: true
+        type: choice
+        options:
+          - performance
+          - performance-smoke
+        default: performance
+      prefix:
+        description: "Optional label added to the run ID."
+        required: false
+        type: string
+        default: ""
+
   # TEMPORARY: smoke-tests this workflow from its draft PR. Remove before review.
   push:
     branches:
