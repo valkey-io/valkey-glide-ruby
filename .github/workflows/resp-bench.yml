@@ -1,6 +1,6 @@
-name: Ruby - resp-bench Performance Run
+name: Ruby - resp-bench Run
 
-# Starts a resp-bench performance run for a published release and exits once
+# Starts a resp-bench performance or stability run for a published release and exits once
 # the benchmark has started; the report is reviewed separately. The AWS role,
 # region, and dispatcher function come from secrets so that GitHub masks them
 # in this public log.
@@ -13,7 +13,7 @@ on:
         required: true
         type: string
       mode:
-        description: "performance runs the full sweep; performance-smoke runs two short cases."
+        description: "performance runs the full sweep; stability runs the 12-hour memory soak; performance-smoke runs two short cases."
         required: false
         type: string
         default: performance
@@ -41,11 +41,12 @@ on:
         required: true
         type: string
       mode:
-        description: "performance runs the full sweep; performance-smoke runs two short cases."
+        description: "performance runs the full sweep; stability runs the 12-hour memory soak; performance-smoke runs two short cases."
         required: true
         type: choice
         options:
           - performance
+          - stability
           - performance-smoke
         default: performance
       prefix:
