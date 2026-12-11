@@ -453,3 +453,23 @@ jobs:
       RESP_BENCH_ROLE_ARN: ${{ secrets.RESP_BENCH_ROLE_ARN }}
       RESP_BENCH_REGION: ${{ secrets.RESP_BENCH_REGION }}
       RESP_BENCH_FUNCTION: ${{ secrets.RESP_BENCH_FUNCTION }}
+
+  polyglot:
+    name: Start Ruby Polyglot
+    needs: [set-release-version, build-and-publish-gem, test-gem, test-gem-musl]
+    if: >-
+      needs.build-and-publish-gem.outputs.published == 'true' &&
+      github.ref == format('refs/tags/v{0}', needs.set-release-version.outputs.RELEASE_VERSION) &&
+      (endsWith(github.ref_name, '-rc1') ||
+       (github.event_name == 'workflow_dispatch' && contains(github.ref_name, '-rc')))
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/polyglot.yml
+    with:
+      tag: ${{ github.ref_name }}
+      start_tests: true
+    secrets:
+      POLYGLOT_ROLE_ARN: ${{ secrets.POLYGLOT_ROLE_ARN }}
+      INTERNAL_TESTS_REGION: ${{ secrets.INTERNAL_TESTS_REGION }}
+      POLYGLOT_FUNCTION_NAME: ${{ secrets.POLYGLOT_FUNCTION_NAME }}
