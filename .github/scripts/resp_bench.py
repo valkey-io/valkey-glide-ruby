@@ -21,7 +21,7 @@ from botocore.config import Config
 from botocore.exceptions import BotoCoreError, ClientError
 
 VERSION_PATTERN = re.compile(r"(\d+\.\d+\.\d+)(?:-(rc\d+))?")
-MODES = ("performance", "stability", "performance-smoke")
+MODES = ("performance", "stability", "smoke")
 
 POLL_SECONDS = 30
 START_POLLS = 100  # 50 minutes; the benchmark's readiness gate allows 45
