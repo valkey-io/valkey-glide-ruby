@@ -44,8 +44,7 @@ class Valkey
       # TOLIST — collects all values for +property+ across the records in a
       # group into a single array, removing duplicates and nil values. If a
       # value is itself an array, it is flattened one level before being
-      # added. Values are returned in the order they were first encountered
-      # (valkey-search 1.3.0).
+      # added. Values are returned in the order they were first encountered.
       #
       # @example
       #   Valkey::Search::Reducer.to_list("@color", as: "colors")
@@ -60,7 +59,7 @@ class Valkey
       # in the group. Without +by+, the first record encountered wins. With
       # +by+, the record whose +by+ property is smallest (+order: :asc+,
       # the default) or largest (+order: :desc+) wins; ties keep the
-      # first-encountered record (valkey-search 1.3.0).
+      # first-encountered record.
       #
       # @example
       #   Valkey::Search::Reducer.first_value("@title", as: "any_title")
@@ -87,7 +86,7 @@ class Valkey
 
       # RANDOM_SAMPLE — returns a uniform random sample of up to +size+
       # values of +property+ from the records in a group, using reservoir
-      # sampling (valkey-search 1.3.0).
+      # sampling.
       #
       # @example
       #   Valkey::Search::Reducer.random_sample("@score", 5, as: "score_sample")
@@ -103,7 +102,7 @@ class Valkey
 
       # COUNT_DISTINCTISH — returns an approximate count of the distinct values
       # of +property+ across the records in a group, using a probabilistic
-      # estimate (valkey-search 1.3.0). {.count_distinct} returns an exact count.
+      # estimate. {.count_distinct} returns an exact count.
       #
       # @example
       #   Valkey::Search::Reducer.count_distinctish("@user", as: "approx_users")
@@ -117,7 +116,7 @@ class Valkey
       end
 
       # QUANTILE — returns the value of +property+ at the given +quantile+
-      # across the records in a group (valkey-search 1.3.0).
+      # across the records in a group.
       #
       # @example
       #   Valkey::Search::Reducer.quantile("@latency", 0.95, as: "p95")
@@ -332,7 +331,7 @@ class Valkey
       # @param [Array<AggregateClause>] clauses - ordered pipeline clauses
       # @param [Array<String, LoadField>, :all, nil] load - LOAD fields
       #   (plain field identifiers and/or {LoadField} entries to rename via
-      #   AS — valkey-search 1.3.0; see {LoadField}'s docs for the
+      #   AS; see {LoadField}'s docs for the
       #   compatibility gate), or :all for `LOAD *`
       # @param [Hash, nil] params - query parameters (PARAMS)
       # @param [Boolean] verbatim - emit VERBATIM
@@ -342,7 +341,7 @@ class Valkey
       #   only DIALECT 2, which is also the default.
       # @param [Integer, nil] timeout - emit `TIMEOUT <ms>`
       # @param [Boolean] add_scores - exposes the relevance score as a
-      #   pipeline field named `__score` (valkey-search 1.3.0). `__score`
+      #   pipeline field named `__score`. `__score`
       #   can then be referenced like any other pipeline field in a
       #   {LoadField}, {Apply} expression, or a {SortBy} key.
       # @param [WithCursor, nil] with_cursor - requests a paged reply instead
