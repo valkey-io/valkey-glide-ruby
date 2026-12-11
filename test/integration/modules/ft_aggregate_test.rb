@@ -65,16 +65,8 @@ module FtAggregateTests
     assert Set[sampled[0].to_s, sampled[1].to_s].subset?(Set["10", "20"])
   end
 
-  def test_aggregate_reducers_count_distinctish_and_quantile
-    @client.ft_create(
-      @index,
-      [Valkey::Search::TagField.new("category"), Valkey::Search::NumericField.new("price")],
-      on: :hash, prefixes: [@prefix]
-    )
-    [10, 20, 10, 30, 40].each_with_index do |price, i|
-      @client.hset("#{@prefix}#{i}", "category", "a", "price", price.to_s)
-    end
-    poll_until_indexed(@client, @index, 5)
+  def test_aggregate_reducers_count_distinctish
+    create_price_index_with_duplicates
 
     distinctish = @client.ft_aggregate(
       @index, "*",
@@ -84,6 +76,10 @@ module FtAggregateTests
     )
     assert_equal 1, distinctish.length
     assert_equal 4, distinctish[0]["approx"].to_i
+  end
+
+  def test_aggregate_reducers_quantile
+    create_price_index_with_duplicates
 
     { 0 => 10, 0.5 => 20, 1 => 40 }.each do |fraction, expected|
       quantile = @client.ft_aggregate(
@@ -198,6 +194,20 @@ module FtAggregateTests
     assert_equal "widget", result[0]["title"]
     assert_equal "9", result[0]["cost"]
     refute result[0].key?("price")
+  end
+
+  private
+
+  def create_price_index_with_duplicates
+    @client.ft_create(
+      @index,
+      [Valkey::Search::TagField.new("category"), Valkey::Search::NumericField.new("price")],
+      on: :hash, prefixes: [@prefix]
+    )
+    [10, 20, 10, 30, 40].each_with_index do |price, i|
+      @client.hset("#{@prefix}#{i}", "category", "a", "price", price.to_s)
+    end
+    poll_until_indexed(@client, @index, 5)
   end
 end
 

@@ -45,7 +45,7 @@ class Valkey
       # group into a single array, removing duplicates and nil values. If a
       # value is itself an array, it is flattened one level before being
       # added. Values are returned in the order they were first encountered
-      # (valkey-search 1.3.0, #932).
+      # (valkey-search 1.3.0).
       #
       # @example
       #   Valkey::Search::Reducer.to_list("@color", as: "colors")
@@ -60,7 +60,7 @@ class Valkey
       # in the group. Without +by+, the first record encountered wins. With
       # +by+, the record whose +by+ property is smallest (+order: :asc+,
       # the default) or largest (+order: :desc+) wins; ties keep the
-      # first-encountered record (valkey-search 1.3.0, #946).
+      # first-encountered record (valkey-search 1.3.0).
       #
       # @example
       #   Valkey::Search::Reducer.first_value("@title", as: "any_title")
@@ -87,7 +87,7 @@ class Valkey
 
       # RANDOM_SAMPLE — returns a uniform random sample of up to +size+
       # values of +property+ from the records in a group, using reservoir
-      # sampling (valkey-search 1.3.0, #949).
+      # sampling (valkey-search 1.3.0).
       #
       # @example
       #   Valkey::Search::Reducer.random_sample("@score", 5, as: "score_sample")
