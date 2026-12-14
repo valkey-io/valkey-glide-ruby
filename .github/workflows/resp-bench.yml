@@ -29,10 +29,6 @@ on:
         required: true
       RESP_BENCH_FUNCTION:
         required: true
-    outputs:
-      state:
-        description: "Result state reported by .github/scripts/resp_bench.py."
-        value: ${{ jobs.start.outputs.state }}
 
   workflow_dispatch:
     inputs:
@@ -64,8 +60,6 @@ jobs:
     name: Start resp-bench run
     runs-on: ubuntu-latest
     timeout-minutes: 55
-    outputs:
-      state: ${{ steps.start.outputs.state }}
     env:
       VERSION: ${{ inputs.version }}
       MODE: ${{ inputs.mode }}
@@ -100,7 +94,6 @@ jobs:
           mask-aws-account-id: true
 
       - name: Start resp-bench run
-        id: start
         env:
           RESP_BENCH_FUNCTION: ${{ secrets.RESP_BENCH_FUNCTION }}
         run: |
