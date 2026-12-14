@@ -126,7 +126,6 @@ def main():
 
     line = f"resp-bench {args.mode} for valkey-glide-rb {gem_version(args.version)}: {state}, {MESSAGES[state]}"
     print(line)
-    append_line(os.environ.get("GITHUB_OUTPUT"), f"state={state}")
     append_line(os.environ.get("GITHUB_STEP_SUMMARY"), line)
     return 0 if state in SUCCESS_STATES else 1
 
