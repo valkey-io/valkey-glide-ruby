@@ -56,8 +56,11 @@ def main():
 if __name__ == "__main__":
     try:
         main()
-    except (BotoCoreError, ClientError):
+    except ClientError as error:
         # AWS error messages can include the function ARN.
-        sys.exit("The Polyglot Lambda invocation failed.")
+        code = error.response.get("Error", {}).get("Code", "Unknown")
+        sys.exit(f"The Polyglot Lambda invocation failed ({code}).")
+    except BotoCoreError as error:
+        sys.exit(f"The Polyglot Lambda invocation failed ({type(error).__name__}).")
     except ValueError:
         sys.exit("The launcher returned an invalid response.")
