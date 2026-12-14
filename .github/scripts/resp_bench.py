@@ -61,27 +61,28 @@ def invoke(client, function, payload):
     return body
 
 
-def wait_until_started(client, function, run_id, sleep, polls):
+def wait_until_started(client, function, run_id):
     """Poll status until the run leaves the waiting states; return the final state."""
-    for attempt in range(polls):
+    for attempt in range(START_POLLS):
         state = invoke(client, function, {"operation": "status", "run_id": run_id})["state"]
         if state not in WAITING_STATES:
             return state
-        if attempt < polls - 1:
-            sleep(POLL_SECONDS)
+        if attempt < START_POLLS - 1:
+            time.sleep(POLL_SECONDS)
     return "TIMED_OUT"
 
 
-def start_benchmark(client, function, version, mode, prefix="", on_run_id=lambda _run_id: None, sleep=time.sleep, polls=START_POLLS):
+def start_benchmark(client, function, version, mode, prefix=""):
     """Dispatch a run and wait for it to start. Returns the final state."""
     payload = {"operation": "dispatch", "gem_version": gem_version(version), "mode": mode}
     if prefix:
         payload["prefix"] = prefix
     dispatched = invoke(client, function, payload)
-    on_run_id(dispatched["run_id"])
+    run_id = dispatched["run_id"]
+    print(f"::add-mask::{run_id}")
     if dispatched["state"] == "DISPATCH_FAILED":
         return "DISPATCH_FAILED"
-    return wait_until_started(client, function, dispatched["run_id"], sleep, polls)
+    return wait_until_started(client, function, run_id)
 
 
 def append_line(path, line):
@@ -90,34 +91,28 @@ def append_line(path, line):
             handle.write(line + "\n")
 
 
-def parse_args(argv):
+def parse_args():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--version", required=True, help="Release version, X.Y.Z or X.Y.Z-rcN")
     parser.add_argument("--mode", choices=MODES, default="performance", help="dispatcher run mode")
     parser.add_argument("--prefix", default="", help="optional label added to the run ID")
-    return parser.parse_args(argv)
+    return parser.parse_args()
 
 
-def main(argv=None, client=None, env=None, sleep=time.sleep):
-    args = parse_args(argv)
-    env = os.environ if env is None else env
+def main():
+    args = parse_args()
 
     if not VERSION_PATTERN.fullmatch(args.version):
         print(f"Invalid version {args.version!r}: expected X.Y.Z or X.Y.Z-rcN", file=sys.stderr)
         return 2
-    function = env.get("RESP_BENCH_FUNCTION")
+    function = os.environ.get("RESP_BENCH_FUNCTION")
     if not function:
         print("RESP_BENCH_FUNCTION is not set", file=sys.stderr)
         return 2
 
-    if client is None:
-        client = boto3.client("lambda", config=Config(retries={"mode": "standard", "max_attempts": 5}))
-
-    def mask(run_id):
-        print(f"::add-mask::{run_id}")
-
+    client = boto3.client("lambda", config=Config(retries={"mode": "standard", "max_attempts": 5}))
     try:
-        state = start_benchmark(client, function, args.version, args.mode, args.prefix, on_run_id=mask, sleep=sleep)
+        state = start_benchmark(client, function, args.version, args.mode, args.prefix)
     except DispatcherError as error:
         print(f"Dispatcher error: {error}", file=sys.stderr)
         state = "REJECTED"
@@ -131,8 +126,8 @@ def main(argv=None, client=None, env=None, sleep=time.sleep):
 
     line = f"resp-bench {args.mode} for valkey-glide-rb {gem_version(args.version)}: {state}, {MESSAGES[state]}"
     print(line)
-    append_line(env.get("GITHUB_OUTPUT"), f"state={state}")
-    append_line(env.get("GITHUB_STEP_SUMMARY"), line)
+    append_line(os.environ.get("GITHUB_OUTPUT"), f"state={state}")
+    append_line(os.environ.get("GITHUB_STEP_SUMMARY"), line)
     return 0 if state in SUCCESS_STATES else 1
 
 
