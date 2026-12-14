@@ -43,6 +43,16 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Check that the release tag exists
+        if: inputs.start_tests
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: |
+          if ! git ls-remote --exit-code --tags origin "refs/tags/${RELEASE_TAG}" > /dev/null; then
+            echo "Could not verify the requested release tag on origin." >&2
+            exit 1
+          fi
+
       - name: Set up Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
