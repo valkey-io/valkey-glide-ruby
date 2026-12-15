@@ -235,6 +235,9 @@ class Valkey
       end
 
       def exception_text(error)
+        backtrace = error.backtrace
+        return fallback_exception_text(error) if backtrace.nil? || backtrace.empty?
+
         utf8_text(error.full_message(highlight: false, order: :top))
       rescue EncodingError
         fallback_exception_text(error)

@@ -610,13 +610,15 @@ class TestLogger < Minitest::Test
 
   def test_log_with_error_without_backtrace
     error = RuntimeError.new("never raised")
-    with_native do
-      Logger.init(level: :info)
-      Logger.log(:info, LOG_IDENTIFIER, LOG_MESSAGE, error: error)
-    end
 
-    assert_includes @log_calls.first.last, "never raised"
-    assert_includes @log_calls.first.last, "RuntimeError"
+    assert_equal "#{LOG_MESSAGE}: never raised (RuntimeError)", log_with_error(LOG_MESSAGE, error)
+  end
+
+  def test_log_with_error_with_empty_backtrace
+    error = RuntimeError.new("no frames")
+    error.set_backtrace([])
+
+    assert_equal "#{LOG_MESSAGE}: no frames (RuntimeError)", log_with_error(LOG_MESSAGE, error)
   end
 
   def test_log_with_error_nil
@@ -767,6 +769,7 @@ class TestLogger < Minitest::Test
 
   def test_log_contains_error_formatting_failure
     broken = RuntimeError.new("broken")
+    broken.set_backtrace([ASCII_BACKTRACE_FRAME])
     broken.define_singleton_method(:full_message) { |**| raise TypeError, "cannot format" }
     with_native do
       Logger.init(level: :info)
