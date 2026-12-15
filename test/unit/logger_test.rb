@@ -376,10 +376,9 @@ class TestLogger < Minitest::Test
         assert_raises(ArgumentError) { Logger.enabled?(level) }
       end
       assert_raises(ArgumentError) { Logger.enabled?(nil) }
-      assert_raises(ArgumentError) { Logger.log(nil, LOG_IDENTIFIER, LOG_MESSAGE) }
     end
 
-    assert_empty @log_calls
+    assert_empty @init_calls
   end
 
   def test_file_name_empty_becomes_null
@@ -464,6 +463,16 @@ class TestLogger < Minitest::Test
     end
 
     assert_empty @log_calls
+  end
+
+  def test_log_invalid_level_does_not_initialize
+    with_native do
+      assert_raises(ArgumentError) { Logger.log(nil, LOG_IDENTIFIER, LOG_MESSAGE) }
+    end
+
+    assert_empty @init_calls
+    assert_empty @log_calls
+    refute_predicate Logger, :configured?
   end
 
   # ---------------------------------------------------------------------------
