@@ -565,14 +565,11 @@ class TestLogger < Minitest::Test
   end
 
   def test_log_binary_string_with_high_bytes
-    binary = "ok\xFF\xFE".dup.force_encoding(Encoding::BINARY)
-    with_native do
-      Logger.init(level: :info)
-      Logger.log(:info, binary, binary)
-    end
+    identifier = "id\xFF".b
+    message = ACCENTED_TEXT.b + "\xFF\xFE".b
+    with_native { Logger.log(:warn, identifier, message) }
 
-    assert_equal 1, @log_calls.size
-    @log_calls.first.drop(1).each { |text| assert String.new(text).force_encoding(Encoding::UTF_8).valid_encoding? }
+    assert_equal [[:warn, "id�".b, "#{ACCENTED_TEXT}��".b]], @log_calls
   end
 
   def test_log_embedded_nul_truncates_without_raising
