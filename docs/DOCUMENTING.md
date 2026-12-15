@@ -18,7 +18,7 @@ Writing guidelines:
 
 - Format parameter descriptions as `@param [Type] name - description`. Omit the separator when no description is needed.
 - Use `@return [void]` when a method has no meaningful return value.
-- Add `@raise` for errors that callers are expected to handle, not all possible errors.
+- Omit `@raise` unless explicitly requested. When requested, document only errors that callers are expected to handle.
 - Add `@since Valkey X.Y` if the command requires a minimum Valkey version newer than the [minimum version supported by Valkey GLIDE](https://glide.valkey.io/overview/#supported-engine-versions).
 - Add `@see` with link to `https://valkey.io/commands` for commands.
 - Use YARD tags instead of handwritten `Parameters` or `Returns` sections.
