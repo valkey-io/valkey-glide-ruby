@@ -55,7 +55,7 @@ class Valkey
       #
       # @return [void]
       #
-      # @raise [ArgumentError] if `level` or `file_name` is invalid
+      # @raise [ArgumentError] if `:level` or `:file_name` is invalid
       # @raise [Valkey::LoggerError] if the file name cannot be converted to UTF-8 or native initialization fails
       def init(level: nil, file_name: nil)
         @mutex.synchronize do
@@ -74,7 +74,7 @@ class Valkey
       #
       # @return [void]
       #
-      # @raise [ArgumentError] if `level` or `file_name` is invalid
+      # @raise [ArgumentError] if `:level` or `:file_name` is invalid
       # @raise [Valkey::LoggerError] if the file name cannot be converted to UTF-8 or native configuration fails.
       #   The previous configuration stays in effect.
       def set_logger_config(level: nil, file_name: nil)
