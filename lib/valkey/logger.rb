@@ -152,16 +152,10 @@ class Valkey
       end
 
       def normalize_file_name(file_name)
-        return nil if file_name.nil?
+        return nil if file_name.nil? || file_name == ""
+        return file_name if file_name.is_a?(String)
 
-        raise ArgumentError, "file_name must be a String or nil, got #{file_name.class}" unless file_name.is_a?(String)
-
-        return nil if file_name.empty?
-        return file_name if file_name.encoding == Encoding::BINARY
-
-        file_name.encode(Encoding::UTF_8)
-      rescue EncodingError => e
-        raise LoggerError, "Logger initialization failed: File name cannot be converted to UTF-8: #{e.message}"
+        raise ArgumentError, "file_name must be a String or nil, got #{file_name.class}"
       end
 
       def level_enabled?(level)
