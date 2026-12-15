@@ -764,7 +764,7 @@ class TestLogger < Minitest::Test
       end
     end
 
-    assert_equal [result.address], @freed.map(&:address).last(1)
+    assert_all_returned_freed_once
   end
 
   def test_log_contains_error_formatting_failure
