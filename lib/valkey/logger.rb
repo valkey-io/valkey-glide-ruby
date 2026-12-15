@@ -54,9 +54,6 @@ class Valkey
       #   string logs to the console
       #
       # @return [void]
-      #
-      # @raise [ArgumentError] if `:level` or `:file_name` is invalid
-      # @raise [Valkey::LoggerError] if the file name cannot be converted to UTF-8 or native initialization fails
       def init(level: nil, file_name: nil)
         @mutex.synchronize do
           configure(level, file_name) unless @configured
@@ -67,16 +64,13 @@ class Valkey
       # Configures the logger, replacing any existing configuration.
       #
       # Messages logged before the call are not moved to the new destination.
+      # If reconfiguration fails, the previous configuration stays in effect.
       #
       # @param [Symbol, String, nil] level - one of {LEVELS}; `nil` selects the native default (`:warn`)
       # @param [String, nil] file_name - log to files with this name instead of the console; `nil` or an empty
       #   string logs to the console
       #
       # @return [void]
-      #
-      # @raise [ArgumentError] if `:level` or `:file_name` is invalid
-      # @raise [Valkey::LoggerError] if the file name cannot be converted to UTF-8 or native configuration fails.
-      #   The previous configuration stays in effect.
       def set_logger_config(level: nil, file_name: nil)
         @mutex.synchronize { configure(level, file_name) }
         nil
@@ -92,9 +86,6 @@ class Valkey
       # @param [Exception, nil] error - exception whose class, message and backtrace are appended
       #
       # @return [void]
-      #
-      # @raise [ArgumentError] if `level` is invalid
-      # @raise [Valkey::LoggerError] if first-use initialization fails
       def log(level, identifier, message, error: nil)
         level = normalize_level(level)
         init unless configured?
@@ -111,8 +102,6 @@ class Valkey
       # @param [Symbol, String] level - one of {LEVELS}
       #
       # @return [Boolean]
-      #
-      # @raise [ArgumentError] if `level` is invalid
       def enabled?(level)
         level_enabled?(normalize_level(level))
       end
