@@ -398,8 +398,16 @@ class TestLogger < Minitest::Test
   end
 
   # ---------------------------------------------------------------------------
-  # Filtering
+  # enabled?
   # ---------------------------------------------------------------------------
+
+  def test_enabled
+    with_native { Logger.init(level: :info) }
+
+    assert Logger.enabled?(:warn)
+    assert Logger.enabled?(:info)
+    refute Logger.enabled?(:debug)
+  end
 
   def test_enabled_before_init_uses_default_level
     assert Logger.enabled?(:error)
@@ -426,14 +434,19 @@ class TestLogger < Minitest::Test
     assert Logger.enabled?("ERROR")
   end
 
-  def test_log_filters_below_threshold
+  # ---------------------------------------------------------------------------
+  # log
+  # ---------------------------------------------------------------------------
+
+  def test_log
     with_native do
-      Logger.init(level: :warn)
-      Logger.log(:info, LOG_IDENTIFIER, LOG_MESSAGE)
-      Logger.log(:trace, LOG_IDENTIFIER, LOG_MESSAGE)
+      Logger.init(level: :info)
+
+      assert_nil Logger.log(:info, LOG_IDENTIFIER, LOG_MESSAGE)
     end
 
-    assert_empty @log_calls
+    assert_equal [[:info, LOG_IDENTIFIER, LOG_MESSAGE]], @log_calls
+    assert_all_returned_freed_once
   end
 
   def test_log_at_every_enabled_level
@@ -444,6 +457,25 @@ class TestLogger < Minitest::Test
 
     assert_equal %i[error warn info debug trace], @log_calls.map(&:first)
     assert_all_returned_freed_once
+  end
+
+  def test_log_accepts_string_level
+    with_native do
+      Logger.init(level: :info)
+      Logger.log("INFO", LOG_IDENTIFIER, LOG_MESSAGE)
+    end
+
+    assert_equal [:info], @log_calls.map(&:first)
+  end
+
+  def test_log_filters_below_threshold
+    with_native do
+      Logger.init(level: :warn)
+      Logger.log(:info, LOG_IDENTIFIER, LOG_MESSAGE)
+      Logger.log(:trace, LOG_IDENTIFIER, LOG_MESSAGE)
+    end
+
+    assert_empty @log_calls
   end
 
   def test_log_never_emits_when_configured_off
@@ -473,30 +505,6 @@ class TestLogger < Minitest::Test
     assert_empty @init_calls
     assert_empty @log_calls
     refute_predicate Logger, :configured?
-  end
-
-  # ---------------------------------------------------------------------------
-  # log
-  # ---------------------------------------------------------------------------
-
-  def test_log
-    with_native do
-      Logger.init(level: :info)
-
-      assert_nil Logger.log(:info, LOG_IDENTIFIER, LOG_MESSAGE)
-    end
-
-    assert_equal [[:info, LOG_IDENTIFIER, LOG_MESSAGE]], @log_calls
-    assert_all_returned_freed_once
-  end
-
-  def test_log_accepts_string_level
-    with_native do
-      Logger.init(level: :info)
-      Logger.log("INFO", LOG_IDENTIFIER, LOG_MESSAGE)
-    end
-
-    assert_equal [:info], @log_calls.map(&:first)
   end
 
   def test_log_first_use_initializes_default
@@ -818,7 +826,7 @@ class TestLogger < Minitest::Test
   # Concurrency
   # ---------------------------------------------------------------------------
 
-  def test_configuration_calls_are_serialized
+  def test_set_logger_config_serializes_concurrent_reconfiguration
     entered = Queue.new
     release = Queue.new
     first_call = true
@@ -846,7 +854,7 @@ class TestLogger < Minitest::Test
     assert_equal :debug, Logger.logger_level
   end
 
-  def test_configuration_calls_are_serialized_with_init
+  def test_init_is_serialized_with_reconfiguration
     entered = Queue.new
     release = Queue.new
     first_call = true
@@ -912,7 +920,7 @@ class TestLogger < Minitest::Test
   # Native smoke test
   # ---------------------------------------------------------------------------
 
-  def test_native_logger_smoke
+  def test_log_native_smoke
     Dir.mktmpdir("valkey-logger-smoke") do |directory|
       arguments = ENV["TEST_INSTALLED_GEM"] ? [] : ["-I#{LIB_DIR}"]
       _, stderr, status = Open3.capture3(
