@@ -239,6 +239,18 @@ class TestLogger < Minitest::Test
     assert_equal [[nil, file_name.b]], @init_calls
   end
 
+  def test_set_logger_config_without_level_restores_default
+    with_native do
+      Logger.init(level: :trace)
+      Logger.set_logger_config
+    end
+
+    assert_equal [[Logger::LEVELS[:trace], nil], [nil, nil]], @init_calls
+    assert_equal :warn, Logger.logger_level
+    assert Logger.enabled?(:warn)
+    refute Logger.enabled?(:info)
+  end
+
   def test_set_logger_config_with_invalid_file_name_encoding_keeps_previous_state
     file_name = "\x82".dup.force_encoding(Encoding::Shift_JIS)
     with_native do
