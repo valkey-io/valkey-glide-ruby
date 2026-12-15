@@ -179,6 +179,18 @@ class TestLogger < Minitest::Test
     assert_equal [[Logger::LEVELS[:debug], "app"]], @init_calls
   end
 
+  def test_init_transcodes_file_name_to_utf8
+    with_native { Logger.init(file_name: ACCENTED_TEXT.encode(Encoding::ISO_8859_1)) }
+
+    assert_equal [[nil, ACCENTED_TEXT.b]], @init_calls
+  end
+
+  def test_init_preserves_binary_file_name_bytes
+    with_native { Logger.init(file_name: ACCENTED_TEXT.b) }
+
+    assert_equal [[nil, ACCENTED_TEXT.b]], @init_calls
+  end
+
   def test_init_only_once
     with_native do
       Logger.init(level: :info)
@@ -217,6 +229,25 @@ class TestLogger < Minitest::Test
 
     assert_equal [[Logger::LEVELS[:info], nil], [Logger::LEVELS[:trace], "other"]], @init_calls
     assert_equal :trace, Logger.logger_level
+  end
+
+  def test_set_logger_config_transcodes_file_name_to_utf8
+    file_name = "ログ"
+    with_native { Logger.set_logger_config(file_name: file_name.encode(Encoding::Shift_JIS)) }
+
+    assert_equal [[nil, file_name.b]], @init_calls
+  end
+
+  def test_set_logger_config_with_invalid_file_name_encoding_keeps_previous_state
+    file_name = "\x82".dup.force_encoding(Encoding::Shift_JIS)
+    with_native do
+      Logger.init(level: :info)
+
+      assert_raises(Valkey::LoggerError) { Logger.set_logger_config(file_name: file_name) }
+    end
+
+    assert_equal [[Logger::LEVELS[:info], nil]], @init_calls
+    assert_equal :info, Logger.logger_level
   end
 
   def test_init_reports_native_level
