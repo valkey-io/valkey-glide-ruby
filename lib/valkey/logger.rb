@@ -53,7 +53,7 @@ class Valkey
       # @param [String, nil] file_name - log to files with this name instead of the console; `nil` or an empty
       #   string logs to the console
       #
-      # @return [nil]
+      # @return [void]
       #
       # @raise [ArgumentError] if `level` or `file_name` is invalid
       # @raise [Valkey::LoggerError] if the file name cannot be converted to UTF-8 or native initialization fails
@@ -72,7 +72,7 @@ class Valkey
       # @param [String, nil] file_name - log to files with this name instead of the console; `nil` or an empty
       #   string logs to the console
       #
-      # @return [nil]
+      # @return [void]
       #
       # @raise [ArgumentError] if `level` or `file_name` is invalid
       # @raise [Valkey::LoggerError] if the file name cannot be converted to UTF-8 or native configuration fails.
@@ -91,7 +91,7 @@ class Valkey
       # @param [#to_s] message - the message to log
       # @param [Exception, nil] error - exception whose class, message and backtrace are appended
       #
-      # @return [nil]
+      # @return [void]
       #
       # @raise [ArgumentError] if `level` is invalid
       # @raise [Valkey::LoggerError] if first-use initialization fails
