@@ -2,6 +2,7 @@
 
 require "test_helper"
 require "open3"
+require "timeout"
 require "tmpdir"
 
 class TestLogger < Minitest::Test
@@ -857,6 +858,36 @@ class TestLogger < Minitest::Test
 
     assert_equal [Logger::LEVELS[:info], Logger::LEVELS[:error]], @init_calls.map(&:first)
     assert_equal :error, Logger.logger_level
+  end
+
+  def test_log_first_use_is_serialized_with_reconfiguration
+    entered = Queue.new
+    release = Queue.new
+    init = lambda do |level_value, file_name|
+      if level_value.nil?
+        entered << :first_use
+        release.pop
+      end
+      default_init(level_value, file_name)
+    end
+
+    with_native(init: init) do
+      threads = [Thread.new { Logger.log(:error, LOG_IDENTIFIER, LOG_MESSAGE) }]
+      begin
+        Timeout.timeout(TIMEOUT) { entered.pop }
+        reconfigure = Thread.new { Logger.set_logger_config(level: :debug) }
+        threads << reconfigure
+        Timeout.timeout(TIMEOUT) { Thread.pass until reconfigure.stop? }
+
+        assert_equal [[nil, nil]], @init_calls
+      ensure
+        release << :go
+        threads.each { |thread| assert thread.join(TIMEOUT), "logger configuration did not finish" }
+      end
+    end
+
+    assert_equal [[nil, nil], [Logger::LEVELS[:debug], nil]], @init_calls
+    assert_equal :debug, Logger.logger_level
   end
 
   # ---------------------------------------------------------------------------
