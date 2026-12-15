@@ -81,7 +81,7 @@ class TestLogger < Minitest::Test
     native_result
   end
 
-  # Replaces the native calls with recorders. Handlers receive decoded arguments.
+  # Replaces the native calls with recorders. The log handler also receives the original FFI pointers.
   def with_native(init: method(:default_init), log: method(:default_log), &block)
     init_stub = lambda do |level_pointer, file_pointer|
       level_value = level_pointer&.read_int
@@ -92,7 +92,7 @@ class TestLogger < Minitest::Test
     log_stub = lambda do |level, identifier_pointer, message_pointer|
       call = [level, identifier_pointer.read_string, message_pointer.read_string]
       @log_calls << call
-      log.call(*call)
+      log.call(level, identifier_pointer, message_pointer)
     end
     free_stub = ->(result_pointer) { @freed << result_pointer }
 
@@ -593,14 +593,17 @@ class TestLogger < Minitest::Test
     assert_equal [[:warn, "id�".b, "#{ACCENTED_TEXT}��".b]], @log_calls
   end
 
-  def test_log_embedded_nul_truncates_without_raising
-    with_native do
-      Logger.init(level: :info)
+  def test_log_preserves_embedded_nul_in_ffi_buffers
+    identifier = "id\0tail"
+    message = "head\0suffix"
+    log = lambda do |_level, identifier_pointer, message_pointer|
+      assert_equal "#{identifier}\0".b, identifier_pointer.read_bytes(identifier_pointer.size)
+      assert_equal "#{message}\0".b, message_pointer.read_bytes(message_pointer.size)
 
-      assert_nil Logger.log(:info, "id\0tail", "head\0tail")
+      default_log
     end
+    with_native(log: log) { assert_nil Logger.log(:warn, identifier, message) }
 
-    assert_equal [[:info, "id", "head"]], @log_calls
     assert_all_returned_freed_once
   end
 
