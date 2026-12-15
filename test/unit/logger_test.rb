@@ -588,22 +588,19 @@ class TestLogger < Minitest::Test
   # ---------------------------------------------------------------------------
 
   def test_log_with_error
-    error = begin
-      raise ArgumentError, "bad input"
-    rescue ArgumentError => e
-      e
-    end
-    with_native do
-      Logger.init(level: :info)
-      Logger.log(:info, LOG_IDENTIFIER, LOG_MESSAGE, error: error)
+    error = ArgumentError.new("bad input")
+    error.set_backtrace(UTF8_BACKTRACE_FRAMES)
+    full_message = error.method(:full_message)
+    format = lambda do |**options|
+      assert_equal({ highlight: false, order: :top }, options)
+      full_message.call(**options)
     end
 
-    text = @log_calls.first.last
-
-    assert text.start_with?("#{LOG_MESSAGE}: ")
-    assert_includes text, "bad input"
-    assert_includes text, "ArgumentError"
-    assert_includes text, __FILE__
+    error.stub(:full_message, format) do
+      expected = "#{LOG_MESSAGE}: #{UTF8_BACKTRACE_FRAMES.first}: bad input (ArgumentError)\n" \
+                 "\tfrom #{UTF8_BACKTRACE_FRAMES.last}\n"
+      assert_equal expected, log_with_error(LOG_MESSAGE, error)
+    end
   end
 
   def test_log_with_error_without_backtrace
