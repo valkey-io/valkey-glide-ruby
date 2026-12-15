@@ -220,7 +220,11 @@ class Valkey
       end
 
       def utf8_text(value)
-        value.to_s.encode(Encoding::UTF_8, invalid: :replace, undef: :replace)
+        text = value.to_s
+        # FFI replies are tagged as binary even when they contain UTF-8.
+        return text.dup.force_encoding(Encoding::UTF_8).scrub if text.encoding == Encoding::BINARY
+
+        text.encode(Encoding::UTF_8, invalid: :replace, undef: :replace)
       end
 
       def exception_text(error)

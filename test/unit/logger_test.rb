@@ -516,6 +516,12 @@ class TestLogger < Minitest::Test
     assert_equal [ACCENTED_TEXT.b, ACCENTED_TEXT.b], @log_calls.first.drop(1)
   end
 
+  def test_log_preserves_utf8_in_binary_strings
+    with_native { Logger.log(:warn, ACCENTED_TEXT.b, "José".b) }
+
+    assert_equal [[:warn, ACCENTED_TEXT.b, "José".b]], @log_calls
+  end
+
   def test_log_invalid_utf8_is_replaced
     invalid = "ok\xFF".dup.force_encoding(Encoding::UTF_8)
     with_native do
@@ -618,7 +624,7 @@ class TestLogger < Minitest::Test
 
     assert_predicate text, :valid_encoding?
     assert_includes text, ACCENTED_TEXT
-    assert_includes text, "bad "
+    assert_includes text, "bad é"
   end
 
   def test_log_with_error_incompatible_backtrace
@@ -628,7 +634,7 @@ class TestLogger < Minitest::Test
 
     assert_predicate text, :valid_encoding?
     assert_includes text, "RuntimeError"
-    assert_includes text, "bad #{REPLACEMENT_CHARACTER}"
+    assert_includes text, "bad é"
     UTF8_BACKTRACE_FRAMES.each { |frame| assert_includes text, frame }
   end
 
@@ -637,8 +643,7 @@ class TestLogger < Minitest::Test
     error.set_backtrace(UTF8_BACKTRACE_FRAMES)
     text = log_with_error(LOG_MESSAGE, error)
 
-    expected_suffix = "#{UTF8_BACKTRACE_FRAMES.first}: bad #{REPLACEMENT_CHARACTER}#{REPLACEMENT_CHARACTER} " \
-                      "(RuntimeError)\n\tfrom #{UTF8_BACKTRACE_FRAMES.last}"
+    expected_suffix = "#{UTF8_BACKTRACE_FRAMES.first}: bad é (RuntimeError)\n\tfrom #{UTF8_BACKTRACE_FRAMES.last}"
 
     assert_equal "#{LOG_MESSAGE}: #{expected_suffix}", text
   end
