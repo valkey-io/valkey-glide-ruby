@@ -1,1 +1,1 @@
-[/] All commit signatures verified.
+Commits signature verified ✅
