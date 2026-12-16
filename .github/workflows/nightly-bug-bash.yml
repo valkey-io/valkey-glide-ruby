@@ -141,7 +141,7 @@ jobs:
           cp nightly-package/{build.json,README.md,public-api.md} "$work/docs/"
           cp prior-runs.md "$skill/report-template.md" "$work/docs/"
           cp "$work/docs/build.json" "$results/"
-          install -m 0755 "$skill/scripts/run-ruby" "$work/docs/run-ruby"
+          install -m 0755 "$skill/scripts/run-ruby.py" "$work/docs/run-ruby"
 
           jq --rawfile skill "$skill/SKILL.md" \
             --rawfile worker "$skill/worker.md" \
