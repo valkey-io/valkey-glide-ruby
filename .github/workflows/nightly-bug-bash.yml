@@ -115,7 +115,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TRACKING_ISSUE: ${{ vars.NIGHTLY_BUG_BASH_ISSUE }}
-        run: python3 .github/nightly-bug-bash/report.py context > nightly-context.txt
+        run: bash .github/nightly-bug-bash/issue.sh read > prior-runs.md
 
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
@@ -145,7 +145,7 @@ jobs:
           results="$GITHUB_WORKSPACE/nightly-results"
           mkdir -p "$results" "$work/docs"
           cp nightly-package/{build.json,README.md,public-api.md} "$work/docs/"
-          cp nightly-context.txt "$work/docs/prior-runs.md"
+          cp prior-runs.md "$harness/report-template.md" "$work/docs/"
           cp "$work/docs/build.json" "$results/"
 
           jq --rawfile skill .agents/skills/bug-bash/SKILL.md \
@@ -163,20 +163,28 @@ jobs:
           timeout 17m claude --print --restricted --no-session-persistence \
             --permission-prompts none --permission-mode dontAsk \
             --model "$BEDROCK_MODEL_ID" --max-turns 12 --max-budget-usd 5 \
-            --output-format json --json-schema "$(cat "$harness/findings.schema.json")" \
+            --output-format json \
             --agent bug-bash --agents "$work/agents.json" \
-            --tools "Agent,StructuredOutput,Read,Grep" \
+            --tools "Agent,Read,Grep" \
             --allowedTools "$(jq -r '.["bug-bash"].tools | join(",")' "$work/agents.json")" \
             --strict-mcp-config --mcp-config "$work/mcp.json" \
             < "$harness/run.md" > "$results/claude.json" 2> "$results/claude.log"
 
-      - name: Summarize the run
+      - name: Save the Markdown report
         if: ${{ !cancelled() && hashFiles('nightly-results/build.json') != '' }}
-        run: python3 .github/nightly-bug-bash/report.py summary >> "$GITHUB_STEP_SUMMARY"
+        run: |
+          if jq -er 'select(.is_error == false) | .result | strings | select(test("\\S"))' \
+            nightly-results/claude.json > nightly-results/report.md; then
+            cat nightly-results/report.md >> "$GITHUB_STEP_SUMMARY"
+          else
+            rm -f nightly-results/report.md
+            echo 'Bug bash did not produce a report. See the probe artifacts and Claude logs.' >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         id: upload
-        if: ${{ !cancelled() && hashFiles('nightly-results/results.json') != '' }}
+        if: ${{ !cancelled() && hashFiles('nightly-results/build.json') != '' }}
         with:
           name: nightly-probes
           path: nightly-results/
@@ -185,7 +193,7 @@ jobs:
           retention-days: 30
 
   publish:
-    if: ${{ !cancelled() && needs.bug-bash.outputs.results != '' && vars.NIGHTLY_BUG_BASH_ISSUE != '' && (github.event_name == 'schedule' || inputs.publish) }}
+    if: ${{ needs.bug-bash.result == 'success' && needs.bug-bash.outputs.results != '' && vars.NIGHTLY_BUG_BASH_ISSUE != '' && (github.event_name == 'schedule' || inputs.publish) }}
     needs: bug-bash
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -206,4 +214,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TRACKING_ISSUE: ${{ vars.NIGHTLY_BUG_BASH_ISSUE }}
-        run: python3 .github/nightly-bug-bash/report.py publish
+        run: bash .github/nightly-bug-bash/issue.sh publish nightly-results/report.md

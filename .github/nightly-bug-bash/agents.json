@@ -1,7 +1,7 @@
 {
   "bug-bash": {
     "description": "Coordinates black-box testing of the installed GLIDE Ruby gem.",
-    "tools": ["Agent(bug-bash-worker)", "StructuredOutput", "Read", "Grep", "mcp__probe__run_ruby"]
+    "tools": ["Agent(bug-bash-worker)", "Read", "Grep", "mcp__probe__run_ruby"]
   },
   "bug-bash-worker": {
     "description": "Explores an assigned area of the installed GLIDE public API.",
