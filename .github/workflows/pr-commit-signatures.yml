@@ -5,6 +5,7 @@ on:
     types: [opened, reopened, synchronize, edited]
 
 permissions:
+  contents: read
   pull-requests: write
   statuses: write
 
@@ -16,7 +17,7 @@ jobs:
       group: pr-commit-signatures-${{ github.event.pull_request.number }}
     runs-on: ubuntu-latest
     steps:
-      # This workflow has write permissions. Read PR metadata only.
+      # This workflow has write permissions. Never check out PR code.
       - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           script: |
@@ -75,21 +76,24 @@ jobs:
             const comments = await github.paginate(github.rest.issues.listComments, { ...issue, per_page: 100 });
             const existing = comments.find(({ user, body }) =>
               user?.login === 'github-actions[bot]' && body?.startsWith(marker + '\n'));
-            if (!existing && unverified.length === 0) return;
 
-            const lines = [marker, '### Commit signature check', ''];
-            if (unverified.length > 0) {
-              lines.push('GitHub could not verify the signatures on these commits.', '');
-              for (const { sha, commit } of unverified) {
-                const { reason } = commit.verification;
-                lines.push(`- \`${reason}\` for commit [\`${sha.slice(0, 12)}\`](${pr.html_url}/commits/${sha})`);
-              }
-              lines.push('', '[Sign your commits and push the updated branch.](https://docs.github.com/en/authentication/managing-commit-signature-verification/signing-commits)');
-            } else {
-              lines.push(`Resolved. GitHub verified all ${commits.length} commit signatures.`);
+            const templateName = unverified.length === 0 ? 'success' : 'failure';
+            const { data: file } = await github.rest.repos.getContent({
+              ...repo,
+              path: `.github/comment-templates/pr-commit-signatures/${templateName}.md`,
+              // Use the same trusted revision as this pull_request_target workflow.
+              ref: context.sha,
+            });
+            if (file.type !== 'file' || file.encoding !== 'base64') {
+              throw new Error(`Could not read the ${templateName} commit signature comment template.`);
             }
-
-            const body = lines.join('\n');
+            const template = Buffer.from(file.content, 'base64').toString('utf8').trimEnd();
+            const failures = unverified.map(({ sha, commit }) => {
+              const { reason } = commit.verification;
+              const label = reason === 'unsigned' ? 'Unsigned commit' : `Unverified signature \`${reason}\` for commit`;
+              return `- ${label} [\`${sha.slice(0, 12)}\`](${pr.html_url}/commits/${sha})`;
+            }).join('\n');
+            const body = `${marker}\n${template.replace('{{unverified_commits}}', failures)}`;
             if (existing?.body === body || !(await isCurrent())) return;
             if (existing) {
               await github.rest.issues.updateComment({ ...repo, comment_id: existing.id, body });
