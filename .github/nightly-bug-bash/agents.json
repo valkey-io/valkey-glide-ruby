@@ -1,0 +1,14 @@
+{
+  "nightly-coordinator": {
+    "description": "Coordinates the nightly black-box bug bash.",
+    "promptFile": ".agents/skills/nightly-bug-bash/SKILL.md",
+    "tools": ["Agent(nightly-worker)", "StructuredOutput", "mcp__nightly__read_api", "mcp__nightly__run_probe"]
+  },
+  "nightly-worker": {
+    "description": "Explores an assigned area of the installed GLIDE public API.",
+    "promptFile": ".github/nightly-bug-bash/worker.md",
+    "tools": ["mcp__nightly__read_api", "mcp__nightly__run_probe"],
+    "model": "inherit",
+    "maxTurns": 8
+  }
+}

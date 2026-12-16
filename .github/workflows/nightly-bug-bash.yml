@@ -1,8 +1,8 @@
 name: nightly-bug-bash
 
-# Configure repository variables NIGHTLY_BUG_BASH_ROLE_ARN and NIGHTLY_BUG_BASH_MODEL_ID.
-# The AWS role trusts GitHub OIDC for the repository and intended refs and can invoke the selected Bedrock model.
-# Set NIGHTLY_BUG_BASH_AWS_REGION to override us-east-1 and NIGHTLY_BUG_BASH_ISSUE to enable issue state.
+# Set NIGHTLY_BUG_BASH_ROLE_ARN to enable the schedule. Manual runs can use the AWS_ROLE_ARN secret.
+# The role needs GitHub OIDC trust for the repository and access to the Opus 5.5 Bedrock profile.
+# Set NIGHTLY_BUG_BASH_AWS_REGION to override the AWS region and NIGHTLY_BUG_BASH_ISSUE for issue state.
 
 on:
   schedule:
@@ -23,20 +23,10 @@ concurrency:
 
 jobs:
   package:
-    if: github.event_name == 'workflow_dispatch' || (vars.NIGHTLY_BUG_BASH_ROLE_ARN != '' && vars.NIGHTLY_BUG_BASH_MODEL_ID != '')
+    if: github.event_name == 'workflow_dispatch' || vars.NIGHTLY_BUG_BASH_ROLE_ARN != ''
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     steps:
-      - name: Check model configuration
-        env:
-          ROLE_ARN: ${{ vars.NIGHTLY_BUG_BASH_ROLE_ARN }}
-          MODEL_ID: ${{ vars.NIGHTLY_BUG_BASH_MODEL_ID }}
-        run: |
-          if [[ -z "$ROLE_ARN" || -z "$MODEL_ID" ]]; then
-            echo "::error::Set NIGHTLY_BUG_BASH_ROLE_ARN and NIGHTLY_BUG_BASH_MODEL_ID."
-            exit 1
-          fi
-
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           submodules: recursive
@@ -127,16 +117,26 @@ jobs:
           TRACKING_ISSUE: ${{ vars.NIGHTLY_BUG_BASH_ISSUE }}
         run: python3 .github/nightly-bug-bash/report.py context > nightly-context.txt
 
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install Claude Code and the probe tool dependency
+        run: |
+          npm install --global @anthropic-ai/claude-code@2.1.348
+          python3 -m pip install "mcp==1.30.0"
+
       - name: Obtain model credentials through GitHub OIDC
         uses: aws-actions/configure-aws-credentials@61815dcd50bd041e203e49132bacad1fd04d2708 # v5.1.1
         with:
-          role-to-assume: ${{ vars.NIGHTLY_BUG_BASH_ROLE_ARN }}
+          role-to-assume: ${{ vars.NIGHTLY_BUG_BASH_ROLE_ARN || secrets.AWS_ROLE_ARN }}
           role-session-name: nightly-bug-bash-${{ github.run_id }}
-          aws-region: ${{ vars.NIGHTLY_BUG_BASH_AWS_REGION || 'us-east-1' }}
+          aws-region: ${{ vars.NIGHTLY_BUG_BASH_AWS_REGION || vars.AWS_REGION || 'us-west-2' }}
 
       - name: Explore the installed gem
         env:
-          BEDROCK_MODEL_ID: ${{ vars.NIGHTLY_BUG_BASH_MODEL_ID }}
+          CLAUDE_CODE_USE_BEDROCK: "1"
+          BEDROCK_MODEL_ID: us.anthropic.claude-opus-5-5
           AWS_MAX_ATTEMPTS: "2"
         run: python3 .github/nightly-bug-bash/explore.py
 

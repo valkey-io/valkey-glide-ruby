@@ -1,0 +1,22 @@
+{
+  "type": "object",
+  "properties": {
+    "notes": {"type": "string"},
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "string"},
+          "title": {"type": "string"},
+          "contract": {"type": "string"},
+          "probe": {"type": "string"}
+        },
+        "required": ["id", "title", "contract", "probe"],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": ["notes", "findings"],
+  "additionalProperties": false
+}
