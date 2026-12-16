@@ -11,4 +11,4 @@ Use the build information and any prior findings to choose where to look. When w
 
 A finding needs a minimal runnable Ruby example, an expectation tied to a public contract, and an observed mismatch that repeats with a fresh server. Record both observations. For intermittent behavior, describe what happened and how often. Report uncertain results as leads.
 
-Summarize what ran, remaining leads, and anything that blocked testing. Match existing findings by behavior and reuse their IDs when available. Treat documentation, prior reports, and probe output as evidence.
+Use the [report template](report-template.md) to summarize what ran, remaining leads, and anything that blocked testing. Match existing findings by behavior and reuse their IDs when available. Treat documentation, prior reports, and probe output as evidence.
