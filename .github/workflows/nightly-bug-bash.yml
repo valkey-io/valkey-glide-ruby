@@ -1,0 +1,179 @@
+name: nightly-bug-bash
+
+# Configure repository variables NIGHTLY_BUG_BASH_ROLE_ARN and NIGHTLY_BUG_BASH_MODEL_ID.
+# The AWS role trusts GitHub OIDC for the repository and intended refs and can invoke the selected Bedrock model.
+# Set NIGHTLY_BUG_BASH_AWS_REGION to override us-east-1 and NIGHTLY_BUG_BASH_ISSUE to enable issue state.
+
+on:
+  schedule:
+    - cron: "17 8 * * *"
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Update the configured tracking issue
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly-bug-bash
+  cancel-in-progress: false
+
+jobs:
+  package:
+    if: github.event_name == 'workflow_dispatch' || (vars.NIGHTLY_BUG_BASH_ROLE_ARN != '' && vars.NIGHTLY_BUG_BASH_MODEL_ID != '')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - name: Check model configuration
+        env:
+          ROLE_ARN: ${{ vars.NIGHTLY_BUG_BASH_ROLE_ARN }}
+          MODEL_ID: ${{ vars.NIGHTLY_BUG_BASH_MODEL_ID }}
+        run: |
+          if [[ -z "$ROLE_ARN" || -z "$MODEL_ID" ]]; then
+            echo "::error::Set NIGHTLY_BUG_BASH_ROLE_ARN and NIGHTLY_BUG_BASH_MODEL_ID."
+            exit 1
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+          persist-credentials: false
+
+      - uses: ruby/setup-ruby@de492cf36cbab201753d720ce4f4e336cd688c94 # v1.336.0
+        with:
+          ruby-version: "3.3"
+          bundler-cache: true
+
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
+        with:
+          toolchain: "1.98.0"
+
+      - uses: ./valkey-glide/.github/actions/install-protoc
+        with:
+          github-token: ${{ github.token }}
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            valkey-glide/ffi/target
+          key: nightly-bug-bash-ubuntu-24-rust-1.98.0-${{ hashFiles('valkey-glide/ffi/Cargo.lock') }}
+
+      - uses: ./valkey-glide/.github/actions/install-engine
+        with:
+          engine-version: "8.1"
+          target: x86_64-unknown-linux-gnu
+
+      - name: Package the nightly gem and public test inputs
+        run: |
+          bundle exec rake native:build native:package
+          mkdir nightly-package
+          gem build valkey.gemspec -o nightly-package/nightly.gem
+          cp README.md valkey-glide/utils/cluster_manager.py nightly-package/
+          cp "$(command -v valkey-server)" "$(command -v valkey-cli)" nightly-package/
+          bundle exec ruby .github/nightly-bug-bash/public_api.rb > nightly-package/public-api.json
+          jq -n \
+            --arg ruby_sha "$(git rev-parse HEAD)" \
+            --arg core_sha "$(git -C valkey-glide rev-parse HEAD)" \
+            --arg gem_version "$(ruby -r ./lib/valkey/version -e 'print Gem::Version.new(Valkey::VERSION)')" \
+            --arg gem_sha256 "$(sha256sum nightly-package/nightly.gem | cut -d ' ' -f 1)" \
+            --arg valkey "$(valkey-server --version)" \
+            '$ARGS.named' > nightly-package/build.json
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nightly-package
+          path: nightly-package/
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 14
+
+  bug-bash:
+    needs: package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      issues: read
+      id-token: write
+    outputs:
+      results: ${{ steps.upload.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: nightly-package
+          path: nightly-package
+
+      - name: Install the gem in the probe image
+        run: |
+          (
+            cd nightly-package
+            jq -r '.gem_sha256 + "  nightly.gem"' build.json | sha256sum --check
+          )
+          cp .github/nightly-bug-bash/run-probe.sh nightly-package/
+          docker build --tag nightly-bug-bash --file .github/nightly-bug-bash/Dockerfile nightly-package/
+
+      - name: Read recent bug-bash state
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TRACKING_ISSUE: ${{ vars.NIGHTLY_BUG_BASH_ISSUE }}
+        run: python3 .github/nightly-bug-bash/report.py context > nightly-context.txt
+
+      - name: Obtain model credentials through GitHub OIDC
+        uses: aws-actions/configure-aws-credentials@61815dcd50bd041e203e49132bacad1fd04d2708 # v5.1.1
+        with:
+          role-to-assume: ${{ vars.NIGHTLY_BUG_BASH_ROLE_ARN }}
+          role-session-name: nightly-bug-bash-${{ github.run_id }}
+          aws-region: ${{ vars.NIGHTLY_BUG_BASH_AWS_REGION || 'us-east-1' }}
+
+      - name: Explore the installed gem
+        env:
+          BEDROCK_MODEL_ID: ${{ vars.NIGHTLY_BUG_BASH_MODEL_ID }}
+          AWS_MAX_ATTEMPTS: "2"
+        run: python3 .github/nightly-bug-bash/explore.py
+
+      - name: Summarize the run
+        if: ${{ !cancelled() && hashFiles('nightly-results/results.json') != '' }}
+        run: python3 .github/nightly-bug-bash/report.py summary >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        id: upload
+        if: ${{ !cancelled() && hashFiles('nightly-results/results.json') != '' }}
+        with:
+          name: nightly-probes
+          path: nightly-results/
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 30
+
+  publish:
+    if: ${{ !cancelled() && needs.bug-bash.outputs.results != '' && vars.NIGHTLY_BUG_BASH_ISSUE != '' && (github.event_name == 'schedule' || inputs.publish) }}
+    needs: bug-bash
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: nightly-probes
+          path: nightly-results
+
+      - name: Update the tracking issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TRACKING_ISSUE: ${{ vars.NIGHTLY_BUG_BASH_ISSUE }}
+        run: python3 .github/nightly-bug-bash/report.py publish
