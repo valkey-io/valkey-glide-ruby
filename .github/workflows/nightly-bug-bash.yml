@@ -133,7 +133,7 @@ jobs:
           role-session-name: nightly-bug-bash-${{ github.run_id }}
           aws-region: ${{ vars.NIGHTLY_BUG_BASH_AWS_REGION || vars.AWS_REGION || 'us-west-2' }}
 
-      - name: Explore the installed gem
+      - name: Start bug bash
         env:
           CLAUDE_CODE_USE_BEDROCK: "1"
           BEDROCK_MODEL_ID: us.anthropic.claude-opus-5-5
