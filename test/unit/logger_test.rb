@@ -534,44 +534,24 @@ class TestLogger < Minitest::Test
     assert_empty @log_calls
   end
 
-  def test_log_converts_non_strings
-    log_at_info(:symbol_id, 42)
-
-    assert_equal [[:info, "symbol_id", "42"]], @log_calls
-  end
-
-  def test_log_utf8_text
-    log_at_info("id", "café ✓")
-
-    assert_equal "café ✓".b, @log_calls.first.last.b
-  end
-
-  def test_log_non_utf8_encoding
+  def test_log_converts_text_to_utf8
     latin1_text = ACCENTED_TEXT.encode(Encoding::ISO_8859_1)
-    log_at_info(latin1_text, latin1_text)
+    # Keys are the identifier and message given to Logger.log; values are the bytes glide_log receives.
+    conversions = {
+      [:symbol_id, 42] => %w[symbol_id 42],
+      ["id", "café ✓"] => ["id", "café ✓".b],
+      [latin1_text, latin1_text] => [ACCENTED_TEXT.b, ACCENTED_TEXT.b],
+      [ACCENTED_TEXT.b, "José".b] => [ACCENTED_TEXT.b, "José".b],
+      ["id", "ok\xFF".dup.force_encoding(Encoding::UTF_8)] => ["id", "ok�".b],
+      ["id\xFF".b, ACCENTED_TEXT.b + "\xFF\xFE".b] => ["id�".b, "#{ACCENTED_TEXT}��".b],
+      ["id", "a\x82".dup.force_encoding(Encoding::Shift_JIS)] => ["id", "a�".b],
+      ["id", "a\x81b".dup.force_encoding(Encoding::Windows_1252)] => ["id", "a�b".b]
+    }
+    log_all = -> { conversions.each_key { |identifier, message| Logger.log(:warn, identifier, message) } }
+    _, stderr = capture_io { with_native { log_all.call } }
 
-    assert_equal [ACCENTED_TEXT.b, ACCENTED_TEXT.b], @log_calls.first.drop(1)
-  end
-
-  def test_log_preserves_utf8_in_binary_strings
-    with_native { Logger.log(:warn, ACCENTED_TEXT.b, "José".b) }
-
-    assert_equal [[:warn, ACCENTED_TEXT.b, "José".b]], @log_calls
-  end
-
-  def test_log_invalid_utf8_is_replaced
-    invalid = "ok\xFF".dup.force_encoding(Encoding::UTF_8)
-    log_at_info("id", invalid)
-
-    assert_equal "ok�".b, @log_calls.first.last.b
-  end
-
-  def test_log_binary_string_with_high_bytes
-    identifier = "id\xFF".b
-    message = ACCENTED_TEXT.b + "\xFF\xFE".b
-    with_native { Logger.log(:warn, identifier, message) }
-
-    assert_equal [[:warn, "id�".b, "#{ACCENTED_TEXT}��".b]], @log_calls
+    assert_equal(conversions.values.map { |expected| [:warn, *expected] }, @log_calls)
+    assert_empty stderr
   end
 
   def test_log_preserves_embedded_nul_in_ffi_buffers
