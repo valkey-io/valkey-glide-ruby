@@ -5,6 +5,9 @@ name: nightly-bug-bash
 # Set NIGHTLY_BUG_BASH_AWS_REGION to override the AWS region and NIGHTLY_BUG_BASH_ISSUE for issue state.
 
 on:
+  pull_request:
+    branches: [main]
+    types: [synchronize]
   schedule:
     - cron: "17 8 * * *"
   workflow_dispatch:
@@ -23,7 +26,12 @@ concurrency:
 
 jobs:
   package:
-    if: github.event_name == 'workflow_dispatch' || vars.NIGHTLY_BUG_BASH_ROLE_ARN != ''
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'schedule' && vars.NIGHTLY_BUG_BASH_ROLE_ARN != '') ||
+      (github.event_name == 'pull_request' && github.event.number == 506 &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.head.ref == 'nightly-bug-bash')
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     steps:
@@ -138,6 +146,7 @@ jobs:
           CLAUDE_CODE_USE_BEDROCK: "1"
           BEDROCK_MODEL_ID: us.anthropic.claude-opus-5-5
           AWS_MAX_ATTEMPTS: "2"
+          SMOKE_RUN: ${{ github.event_name == 'pull_request' }}
         run: |
           work=$(mktemp -d "$RUNNER_TEMP/bug-bash.XXXXXX")
           trap 'rm -rf "$work"' EXIT
@@ -156,19 +165,30 @@ jobs:
             --arg results "$results" \
             '{mcpServers:{probe:{type:"stdio",command:$python,args:[$script,$results]}}}' > "$work/mcp.json"
 
+          prompt="$skill/run.md"
+          model_timeout=17m
+          model_turns=12
+          model_budget=5
+          if [[ "$SMOKE_RUN" == true ]]; then
+            prompt="$skill/smoke.md"
+            model_timeout=5m
+            model_turns=8
+            model_budget=2
+          fi
+
           cd "$work/docs"
           export CLAUDE_CONFIG_DIR="$work/claude"
           export CLAUDE_CODE_SUBAGENT_MODEL="$BEDROCK_MODEL_ID"
           export CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1
-          timeout 17m claude --print --restricted --no-session-persistence \
+          timeout "$model_timeout" claude --print --restricted --no-session-persistence \
             --permission-prompts none --permission-mode dontAsk \
-            --model "$BEDROCK_MODEL_ID" --max-turns 12 --max-budget-usd 5 \
+            --model "$BEDROCK_MODEL_ID" --max-turns "$model_turns" --max-budget-usd "$model_budget" \
             --output-format json \
             --agent bug-bash --agents "$work/agents.json" \
             --tools "Agent,Read,Grep" \
             --allowedTools "$(jq -r '.["bug-bash"].tools | join(",")' "$work/agents.json")" \
             --strict-mcp-config --mcp-config "$work/mcp.json" \
-            < "$skill/run.md" > "$results/claude.json" 2> "$results/claude.log"
+            < "$prompt" > "$results/claude.json" 2> "$results/claude.log"
 
       - name: Save the Markdown report
         if: ${{ !cancelled() && hashFiles('nightly-results/build.json') != '' }}
@@ -181,6 +201,18 @@ jobs:
             echo 'Bug bash did not produce a report. See the probe artifacts and Claude logs.' >> "$GITHUB_STEP_SUMMARY"
             exit 1
           fi
+
+      - name: Verify the smoke probe and report
+        if: github.event_name == 'pull_request'
+        run: |
+          shopt -s nullglob
+          probes=(nightly-results/probe-*.json)
+          if [[ "${#probes[@]}" != 1 ]]; then
+            echo "::error::Expected one recorded Ruby probe, got ${#probes[@]}."
+            exit 1
+          fi
+          jq -e '.exit == 0 and (.stdout | contains("bug-bash smoke ok"))' "${probes[0]}"
+          grep -Fq -- "$(jq -r '.id' "${probes[0]}")" nightly-results/report.md
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         id: upload
