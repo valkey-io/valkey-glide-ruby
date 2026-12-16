@@ -169,8 +169,6 @@ class Valkey
         file_pointer = file_name && FFI::MemoryPointer.from_string(file_name)
 
         result_pointer = Bindings.logger_init(level_pointer, file_pointer)
-        # Referencing the buffers here keeps them alive until the native call has returned.
-        [level_pointer, file_pointer].compact.clear
         read_init_result(result_pointer)
       end
 
