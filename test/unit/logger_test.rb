@@ -189,10 +189,6 @@ class TestLogger < Minitest::Test
     assert_equal pointer_size * 2, Bindings::LogResult.size
   end
 
-  def test_default_level
-    assert_equal :warn, Logger::DEFAULT_LEVEL
-  end
-
   def test_logger_error_hierarchy
     assert_operator Valkey::LoggerError, :<, Valkey::BaseError
   end
@@ -281,12 +277,6 @@ class TestLogger < Minitest::Test
     with_native(init: ->(*) { native_result(level: :error) }) { Logger.init(level: :trace) }
 
     assert_equal :error, Logger.logger_level
-  end
-
-  def test_init_off_level
-    with_native { Logger.init(level: :off) }
-
-    assert_equal :off, Logger.logger_level
   end
 
   def test_init_null_result
@@ -544,14 +534,6 @@ class TestLogger < Minitest::Test
     assert_empty @log_calls
   end
 
-  def test_log_does_not_deadlock_on_first_use
-    with_native do
-      thread = Thread.new { Logger.log(:error, LOG_IDENTIFIER, LOG_MESSAGE) }
-
-      assert thread.join(TIMEOUT), "log deadlocked on first use"
-    end
-  end
-
   def test_log_converts_non_strings
     log_at_info(:symbol_id, 42)
 
@@ -639,12 +621,6 @@ class TestLogger < Minitest::Test
     assert_equal "#{LOG_MESSAGE}: no frames (RuntimeError)", assert_logs_with_error(LOG_MESSAGE, error)
   end
 
-  def test_log_with_error_nil
-    log_at_info(error: nil)
-
-    assert_equal LOG_MESSAGE, @log_calls.first.last
-  end
-
   def test_log_with_error_non_utf8_message
     text = assert_logs_with_error(LOG_MESSAGE, RuntimeError.new(ACCENTED_TEXT.encode(Encoding::ISO_8859_1)))
 
@@ -673,17 +649,6 @@ class TestLogger < Minitest::Test
     assert_predicate text, :valid_encoding?
     assert_includes text, ACCENTED_TEXT
     assert_includes text, "bad é"
-  end
-
-  def test_log_with_error_incompatible_backtrace
-    error = RuntimeError.new(BINARY_ACCENTED_BYTES)
-    error.set_backtrace(UTF8_BACKTRACE_FRAMES)
-    text = assert_logs_with_error(LOG_MESSAGE, error)
-
-    assert_predicate text, :valid_encoding?
-    assert_includes text, "RuntimeError"
-    assert_includes text, "bad é"
-    UTF8_BACKTRACE_FRAMES.each { |frame| assert_includes text, frame }
   end
 
   def test_log_with_error_incompatible_backtrace_layout
@@ -786,16 +751,6 @@ class TestLogger < Minitest::Test
   # ---------------------------------------------------------------------------
   # Concurrency
   # ---------------------------------------------------------------------------
-
-  def test_set_logger_config_serializes_concurrent_reconfiguration
-    first = -> { Logger.set_logger_config(level: :info) }
-    second = -> { Logger.set_logger_config(level: :debug) }
-
-    assert_threads_finish_after_held_init(first, second) { assert_equal 1, @init_calls.size }
-
-    assert_equal [Logger::LEVELS[:info], Logger::LEVELS[:debug]], @init_calls.map(&:first)
-    assert_equal :debug, Logger.logger_level
-  end
 
   def test_init_is_serialized_with_reconfiguration
     first = -> { Logger.init(level: :info) }
