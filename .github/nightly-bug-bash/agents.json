@@ -1,13 +1,11 @@
 {
-  "nightly-coordinator": {
-    "description": "Coordinates the nightly black-box bug bash.",
-    "promptFile": ".agents/skills/nightly-bug-bash/SKILL.md",
-    "tools": ["Agent(nightly-worker)", "StructuredOutput", "mcp__nightly__read_api", "mcp__nightly__run_probe"]
+  "bug-bash": {
+    "description": "Coordinates black-box testing of the installed GLIDE Ruby gem.",
+    "tools": ["Agent(bug-bash-worker)", "StructuredOutput", "Read", "Grep", "mcp__probe__run_ruby"]
   },
-  "nightly-worker": {
+  "bug-bash-worker": {
     "description": "Explores an assigned area of the installed GLIDE public API.",
-    "promptFile": ".github/nightly-bug-bash/worker.md",
-    "tools": ["mcp__nightly__read_api", "mcp__nightly__run_probe"],
+    "tools": ["Read", "Grep", "mcp__probe__run_ruby"],
     "model": "inherit",
     "maxTurns": 8
   }

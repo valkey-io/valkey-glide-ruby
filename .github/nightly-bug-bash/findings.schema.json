@@ -10,9 +10,12 @@
           "id": {"type": "string"},
           "title": {"type": "string"},
           "contract": {"type": "string"},
-          "probe": {"type": "string"}
+          "expected": {"type": "string"},
+          "observed": {"type": "string"},
+          "repro": {"type": "string"},
+          "rerun": {"type": "string"}
         },
-        "required": ["id", "title", "contract", "probe"],
+        "required": ["id", "title", "contract", "expected", "observed", "repro", "rerun"],
         "additionalProperties": false
       }
     }

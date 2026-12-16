@@ -1,10 +1,9 @@
 # frozen_string_literal: true
 
-require "json"
 require "yard"
 
 YARD.parse("lib/**/*.rb")
-docs = YARD::Registry.all(:method).filter_map do |method|
+YARD::Registry.all(:method).sort_by(&:path).each do |method|
   next unless method.visibility == :public && !method.docstring.blank?
   next unless method.namespace.path.match?(/\AValkey(?:::Commands::\w+|::Pipeline|::PubSub::\w+)?\z/)
 
@@ -13,6 +12,5 @@ docs = YARD::Registry.all(:method).filter_map do |method|
 
     [tag.tag_name, tag.name, Array(tag.types).join(", "), tag.text].compact.join(" ")
   end
-  [method.path, ([method.docstring.to_s] + tags).join("\n")]
-end.to_h
-puts JSON.generate(docs)
+  puts "## #{method.path}", "", method.docstring, "", *tags, ""
+end
