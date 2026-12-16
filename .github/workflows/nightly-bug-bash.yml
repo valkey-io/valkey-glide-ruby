@@ -117,14 +117,8 @@ jobs:
           TRACKING_ISSUE: ${{ vars.NIGHTLY_BUG_BASH_ISSUE }}
         run: bash .agents/skills/bug-bash/scripts/issue.sh read > prior-runs.md
 
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.12"
-
-      - name: Install Claude Code and the probe tool dependency
-        run: |
-          npm install --global @anthropic-ai/claude-code@2.1.348
-          python3 -m pip install "mcp==1.30.0"
+      - name: Install Claude Code
+        run: npm install --global @anthropic-ai/claude-code@2.1.348
 
       - name: Obtain model credentials through GitHub OIDC
         uses: aws-actions/configure-aws-credentials@61815dcd50bd041e203e49132bacad1fd04d2708 # v5.1.1
@@ -147,17 +141,15 @@ jobs:
           cp nightly-package/{build.json,README.md,public-api.md} "$work/docs/"
           cp prior-runs.md "$skill/report-template.md" "$work/docs/"
           cp "$work/docs/build.json" "$results/"
+          install -m 0755 "$skill/scripts/run-ruby" "$work/docs/run-ruby"
 
           jq --rawfile skill "$skill/SKILL.md" \
             --rawfile worker "$skill/worker.md" \
             '.["bug-bash"].prompt = $skill | .["bug-bash-worker"].prompt = $worker' \
             "$skill/agents.json" > "$work/agents.json"
-          jq -n --arg python "$(command -v python3)" --arg script "$skill/scripts/probe_server.py" \
-            --arg results "$results" \
-            '{mcpServers:{probe:{type:"stdio",command:$python,args:[$script,$results]}}}' > "$work/mcp.json"
 
           cd "$work/docs"
-          export CLAUDE_CONFIG_DIR="$work/claude"
+          export CLAUDE_CONFIG_DIR="$work/claude" BUG_BASH_RESULTS="$results"
           export CLAUDE_CODE_SUBAGENT_MODEL="$BEDROCK_MODEL_ID"
           export CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1
           timeout 17m claude --print --restricted --no-session-persistence \
@@ -165,9 +157,9 @@ jobs:
             --model "$BEDROCK_MODEL_ID" --max-turns 12 --max-budget-usd 5 \
             --output-format json \
             --agent bug-bash --agents "$work/agents.json" \
-            --tools "Agent,Read,Grep" \
-            --allowedTools "$(jq -r '.["bug-bash"].tools | join(",")' "$work/agents.json")" \
-            --strict-mcp-config --mcp-config "$work/mcp.json" \
+            --tools "Agent,Read,Grep,Bash" \
+            --allowedTools "Agent(bug-bash-worker),Read,Grep" \
+            --settings "$skill/claude-settings.json" \
             < "$skill/run.md" > "$results/claude.json" 2> "$results/claude.log"
 
       - name: Save the Markdown report
