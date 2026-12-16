@@ -5,6 +5,8 @@ require "open3"
 require "timeout"
 require "tmpdir"
 
+# Covers Valkey::Logger without a server. Stubs record the native init, log and free calls; only
+# test_log_native_smoke loads the real library, in a subprocess so its process-wide logger setup stays out of this one.
 class TestLogger < Minitest::Test
   Logger = Valkey::Logger
   Bindings = Valkey::Bindings
