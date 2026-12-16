@@ -23,7 +23,7 @@ class TestLogger < Minitest::Test
   REPLACEMENT_CHARACTER = "\uFFFD"
   UNREADABLE_RESULT = "unreadable"
   LEVEL_NAMES = Logger::LEVELS.keys.freeze
-  SMOKE_TIMEOUT_MESSAGE = "smoke script failed"
+  SMOKE_FAILURE_MESSAGE = "smoke script failed"
   LIB_DIR = File.expand_path("../../lib", __dir__)
 
   SMOKE_SCRIPT = <<~RUBY
@@ -766,7 +766,7 @@ class TestLogger < Minitest::Test
         chdir: directory
       )
 
-      assert_predicate status, :success?, "#{SMOKE_TIMEOUT_MESSAGE}: #{stderr}"
+      assert_predicate status, :success?, "#{SMOKE_FAILURE_MESSAGE}: #{stderr}"
     end
   end
 end
