@@ -452,5 +452,5 @@ jobs:
             NOTES_ARGS=(--notes-file notes.md)
           fi
 
-          URL=$(gh release create "$TAG" --prerelease --title "$TAG" "${NOTES_ARGS[@]}")
+          URL=$(gh release create "$TAG" --verify-tag --prerelease --title "$TAG" "${NOTES_ARGS[@]}")
           echo "Created GitHub prerelease: $URL" >> "$GITHUB_STEP_SUMMARY"
