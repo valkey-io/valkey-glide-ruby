@@ -133,7 +133,7 @@ jobs:
           trap 'rm -rf "$work"' EXIT
           skill="$GITHUB_WORKSPACE/.agents/skills/bug-bash"
           results="$GITHUB_WORKSPACE/nightly-results"
-          mkdir -p "$results" "$work/docs"
+          mkdir -p "$results" "$work/docs/probes"
           cp nightly-package/{build.json,README.md,public-api.md} "$work/docs/"
           cp prior-runs.md "$skill/report-template.md" "$work/docs/"
           cp "$work/docs/build.json" "$results/"
@@ -153,9 +153,8 @@ jobs:
             --model "$BEDROCK_MODEL_ID" \
             --output-format json \
             --agent bug-bash --agents "$work/agents.json" \
-            --tools "Agent,Read,Grep,Bash" \
-            --allowedTools "Agent(bug-bash-worker),Read,Grep" \
-            --settings "$skill/claude-settings.json" \
+            --tools "Agent,Read,Grep,Write,Bash" \
+            --allowedTools "Agent(bug-bash-worker),Read,Grep,Edit(./probes/*.rb),Bash(./run-ruby probes/*.rb)" \
             < "$skill/run.md" > "$results/claude.json" 2> "$results/claude.log"
 
       - name: Save the Markdown report
