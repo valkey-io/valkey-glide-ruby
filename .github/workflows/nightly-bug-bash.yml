@@ -152,9 +152,9 @@ jobs:
           export CLAUDE_CONFIG_DIR="$work/claude" BUG_BASH_RESULTS="$results"
           export CLAUDE_CODE_SUBAGENT_MODEL="$BEDROCK_MODEL_ID"
           export CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1
-          timeout 17m claude --print --restricted --no-session-persistence \
+          claude --print --restricted --no-session-persistence \
             --permission-prompts none --permission-mode dontAsk \
-            --model "$BEDROCK_MODEL_ID" --max-budget-usd 5 \
+            --model "$BEDROCK_MODEL_ID" \
             --output-format json \
             --agent bug-bash --agents "$work/agents.json" \
             --tools "Agent,Read,Grep,Bash" \
