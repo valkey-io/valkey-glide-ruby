@@ -53,25 +53,18 @@ jobs:
             valkey-glide/ffi/target
           key: nightly-bug-bash-ubuntu-24-rust-1.98.0-${{ hashFiles('valkey-glide/ffi/Cargo.lock') }}
 
-      - uses: ./valkey-glide/.github/actions/install-engine
-        with:
-          engine-version: "9.2"
-          target: x86_64-unknown-linux-gnu
-
       - name: Package the nightly gem and public test inputs
         run: |
           bundle exec rake native:build native:package
           mkdir nightly-package
           gem build valkey.gemspec -o nightly-package/nightly.gem
-          cp README.md valkey-glide/utils/cluster_manager.py nightly-package/
-          cp "$(command -v valkey-server)" "$(command -v valkey-cli)" nightly-package/
+          cp README.md nightly-package/
           bundle exec ruby .agents/skills/bug-bash/scripts/public_api.rb > nightly-package/public-api.md
           jq -n \
             --arg ruby_sha "$(git rev-parse HEAD)" \
             --arg core_sha "$(git -C valkey-glide rev-parse HEAD)" \
             --arg gem_version "$(ruby -r ./lib/valkey/version -e 'print Gem::Version.new(Valkey::VERSION)')" \
             --arg gem_sha256 "$(sha256sum nightly-package/nightly.gem | cut -d ' ' -f 1)" \
-            --arg valkey "$(valkey-server --version)" \
             '$ARGS.named' > nightly-package/build.json
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -101,14 +94,18 @@ jobs:
           name: nightly-package
           path: nightly-package
 
-      - name: Install the gem in the probe image
+      - name: Build the skill's probe image
         run: |
           (
             cd nightly-package
             jq -r '.gem_sha256 + "  nightly.gem"' build.json | sha256sum --check
           )
-          cp .agents/skills/bug-bash/scripts/run-probe.sh nightly-package/
-          docker build --tag nightly-bug-bash --file .agents/skills/bug-bash/scripts/Dockerfile nightly-package/
+          bash .agents/skills/bug-bash/scripts/build-image.sh nightly-package/nightly.gem \
+            --build-arg VALKEY_IMAGE=valkey/valkey:9.2-trixie \
+            --build-arg GLIDE_CORE_REF="$(jq -r '.core_sha' nightly-package/build.json)"
+          valkey_version=$(docker run --rm --network none --entrypoint valkey-server nightly-bug-bash --version)
+          jq --arg valkey "$valkey_version" '.valkey = $valkey' nightly-package/build.json > nightly-package/build.tmp
+          mv nightly-package/build.tmp nightly-package/build.json
 
       - name: Read recent bug-bash state
         env:
