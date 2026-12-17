@@ -5,10 +5,6 @@ name: nightly-bug-bash
 # Set NIGHTLY_BUG_BASH_AWS_REGION to override the AWS region and NIGHTLY_BUG_BASH_ISSUE for issue state.
 
 on:
-  pull_request:
-    branches: [main]
-    types: [synchronize]
-    paths: [.github/workflows/nightly-bug-bash.yml]
   schedule:
     - cron: "17 8 * * *"
   workflow_dispatch:
@@ -27,12 +23,7 @@ concurrency:
 
 jobs:
   package:
-    if: >-
-      github.event_name == 'workflow_dispatch' ||
-      (github.event_name == 'schedule' && vars.NIGHTLY_BUG_BASH_ROLE_ARN != '') ||
-      (github.event_name == 'pull_request' && github.event.number == 506 &&
-      github.event.pull_request.head.repo.full_name == github.repository &&
-      github.event.pull_request.head.ref == 'nightly-bug-bash')
+    if: github.event_name == 'workflow_dispatch' || vars.NIGHTLY_BUG_BASH_ROLE_ARN != ''
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     steps:
