@@ -10,7 +10,15 @@
 
 ## Verified findings
 
-<!-- For each finding, give a stable ID, the public contract, expected and observed behavior, a minimal Ruby reproduction, and the probe IDs for the original observation and clean-server rerun. Carry forward unresolved findings with their original run links. Say which findings this run rechecked. -->
+<!-- Use this block and give a stable ID to each verified finding. Carry forward unresolved findings with their original run links and say which findings this run rechecked. -->
+
+### Finding ID and title
+
+- **Expected behavior source** <!-- Cite the public contract, relevant compatibility-library source, or valkey-cli probe ID. -->
+- **Expected and observed behavior** <!-- Describe the mismatch. -->
+- **Probe evidence** <!-- Cite the original probe, the clean-server rerun, and a passing control when available. -->
+
+<!-- Include a minimal runnable Ruby reproduction. -->
 
 ## Leads and blockers
 
