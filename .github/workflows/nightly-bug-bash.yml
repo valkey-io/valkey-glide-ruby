@@ -155,7 +155,7 @@ jobs:
             --agent bug-bash --agents "$work/agents.json" \
             --tools "Agent,Read,Grep,Write,Bash" \
             --allowedTools "Agent(bug-bash-worker),Read,Grep,Edit(./probes/*.rb),Bash(./run-ruby probes/*.rb)" \
-            < "$GITHUB_WORKSPACE/.github/nightly-bug-bash/prompt.md" > "$results/claude.json" 2> "$results/claude.log"
+            < "$GITHUB_WORKSPACE/.github/workflows/nightly-bug-bash.prompt.md" > "$results/claude.json" 2> "$results/claude.log"
 
       - name: Save the Markdown report
         if: ${{ !cancelled() && hashFiles('nightly-results/build.json') != '' }}
