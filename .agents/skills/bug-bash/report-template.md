@@ -2,7 +2,7 @@
 
 ## Build
 
-<!-- Record the gem version and digest, Ruby and GLIDE Core commits, and Valkey version from build.json. -->
+<!-- Record the Ruby runtime, the loaded gem version and digest, Ruby client and GLIDE Core commits, and the Valkey server version verified during preparation. Use build.json for build provenance when available. -->
 
 ## Coverage
 

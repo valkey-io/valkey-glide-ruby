@@ -7,6 +7,14 @@ description: Find reproducible bugs in an installed Valkey GLIDE Ruby gem throug
 
 Test the supplied gem the way a Ruby application would. Use the installed client, public documentation for the build, and disposable Valkey servers. Judge behavior by public return values, errors, and observable server state.
 
+## Preparation
+
+Before delegating or running exploratory probes, check the environment that will run the tests. Confirm Ruby runs, `require "valkey"` loads the target GLIDE gem from its installed package, and the loaded build matches the requested one. Confirm a disposable Valkey server is reachable by issuing `PING` through the client. Record the Ruby runtime, loaded gem version, and Valkey server version in the report.
+
+If a prerequisite is missing or unusable, identify it and ask the user to confirm how to supply it before continuing. In an unattended run, record the blocker and return the report so a maintainer can confirm the setup before retrying.
+
+## Exploration and verification
+
 Use the build information and any prior findings to choose where to look. When working as an orchestrator, delegate distinct areas that can be explored in parallel and give each worker the relevant context. Prefer a few informative probes. Follow up on surprising results.
 
 A finding needs a minimal runnable Ruby example, an expectation tied to a public contract, and an observed mismatch that repeats with a fresh server. Record both observations. For intermittent behavior, describe what happened and how often. Report uncertain results as leads.

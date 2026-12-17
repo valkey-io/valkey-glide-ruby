@@ -55,7 +55,7 @@ jobs:
 
       - uses: ./valkey-glide/.github/actions/install-engine
         with:
-          engine-version: "8.1"
+          engine-version: "9.2"
           target: x86_64-unknown-linux-gnu
 
       - name: Package the nightly gem and public test inputs
