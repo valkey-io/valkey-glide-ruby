@@ -15,6 +15,6 @@ Use the [report template](report-template.md) to summarize what ran, remaining l
 
 ## Time and cleanup
 
-Plan around the execution deadline before delegating. For a GitHub-hosted Actions job with a six-hour limit, aim to finish and return the report within five hours of the job start. Honor any earlier job or session cutoff and leave enough time to collect results, clean up, and write the report. Check the time before starting another round when the host provides a clock.
+Use a one-hour session by default. The user can request a longer session. Honor any earlier host or credential cutoff. For longer sessions on a GitHub-hosted Actions job with a six-hour limit, aim to return the report within five hours of the job start. Check the time before delegating or starting another round when the host provides a clock.
 
-As the deadline approaches, stop starting probes and ask workers for their partial results and probe IDs. Stop outstanding work and clean up the disposable resources you started. Return the report with the evidence you have, including verified findings, open leads, and what you could not finish.
+Reserve the final 30 minutes for collecting results, cleanup, and writing the report. Stop starting probes when that window begins. Ask workers for their results and probe IDs, including partial results. Stop outstanding work and clean up the disposable resources you started. Return the report before the deadline with the evidence you have, including verified findings, open leads, and any unfinished work.
