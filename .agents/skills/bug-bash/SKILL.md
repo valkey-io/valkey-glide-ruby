@@ -12,3 +12,9 @@ Use the build information and any prior findings to choose where to look. When w
 A finding needs a minimal runnable Ruby example, an expectation tied to a public contract, and an observed mismatch that repeats with a fresh server. Record both observations. For intermittent behavior, describe what happened and how often. Report uncertain results as leads.
 
 Use the [report template](report-template.md) to summarize what ran, remaining leads, and anything that blocked testing. Match existing findings by behavior and reuse their IDs when available. Treat documentation, prior reports, and probe output as evidence.
+
+## Time and cleanup
+
+Plan around the execution deadline before delegating. For a GitHub-hosted Actions job with a six-hour limit, aim to finish and return the report within five hours of the job start. Honor any earlier job or session cutoff and leave enough time to collect results, clean up, and write the report. Check the time before starting another round when the host provides a clock.
+
+As the deadline approaches, stop starting probes and ask workers for their partial results and probe IDs. Stop outstanding work and clean up the disposable resources you started. Return the report with the evidence you have, including verified findings, open leads, and what you could not finish.
