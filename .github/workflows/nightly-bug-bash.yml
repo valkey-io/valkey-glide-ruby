@@ -154,7 +154,7 @@ jobs:
           export CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1
           timeout 17m claude --print --restricted --no-session-persistence \
             --permission-prompts none --permission-mode dontAsk \
-            --model "$BEDROCK_MODEL_ID" --max-turns 12 --max-budget-usd 5 \
+            --model "$BEDROCK_MODEL_ID" --max-budget-usd 5 \
             --output-format json \
             --agent bug-bash --agents "$work/agents.json" \
             --tools "Agent,Read,Grep,Bash" \
