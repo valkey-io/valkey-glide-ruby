@@ -13,7 +13,7 @@ Before delegating or running exploratory probes, check the environment that will
 
 If a prerequisite is missing or unusable, identify it and ask the user to confirm how to supply it before continuing. In an unattended run, record the blocker and return the report so a maintainer can confirm the setup before retrying.
 
-For an approved local Docker setup, use the fixture builder with the supplied gem. It installs the gem and includes Valkey 9.2. Supply a gem with a Linux native library for the container architecture. [Build the fixture](scripts/build-image.sh)
+For an approved local Docker setup, use the fixture builder with the supplied gem. It installs the gem and includes Valkey 9.2. Supply a gem with a Linux native library for the container architecture. [Fixture scripts and usage](scripts/README.md)
 
 ## Exploration and verification
 
