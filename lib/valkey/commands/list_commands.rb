@@ -238,8 +238,8 @@ class Valkey
       #
       # @param [Float] timeout - a float value specifying the maximum number of seconds to block) elapses.
       #   A timeout of zero can be used to block indefinitely.
-      # @param [String] keys - one or more list keys, passed as separate arguments
-      #   (splat). To pass a pre-built array, splat it at the call site: `blmpop(1.0, *keys)`.
+      # @param [Array<String>, String] keys - one or more list keys, passed either as separate
+      #   arguments (`blmpop(1.0, 'a', 'b')`) or as an array (`blmpop(1.0, ['a', 'b'])`)
       # @param [String] modifier - #  - when `"LEFT"` - the elements popped are those from the left of the list
       #  - when `"RIGHT"` - the elements popped are those from the right of the list
       # @param [Integer] count - a number of elements to pop
@@ -248,6 +248,7 @@ class Valkey
       def blmpop(timeout, *keys, modifier: "LEFT", count: nil)
         raise ArgumentError, "Pick either LEFT or RIGHT" unless %w[LEFT RIGHT].include?(modifier)
 
+        keys = keys.flatten(1)
         args = [timeout, keys.size, *keys, modifier]
         args << "COUNT" << Integer(count) if count
 
@@ -264,8 +265,8 @@ class Valkey
       #   valkey.lmpop('list', count: 2)
       #   #=> ['list', ['a', 'b']]
       #
-      # @param [String] keys - one or more list keys, passed as separate arguments
-      #   (splat). To pass a pre-built array, splat it at the call site: `lmpop(*keys)`.
+      # @param [Array<String>, String] keys - one or more list keys, passed either as separate
+      #   arguments (`lmpop('a', 'b')`) or as an array (`lmpop(['a', 'b'])`)
       # @param [String] modifier - #  - when `"LEFT"` - the elements popped are those from the left of the list
       #  - when `"RIGHT"` - the elements popped are those from the right of the list
       # @param [Integer] count - a number of elements to pop
@@ -274,6 +275,7 @@ class Valkey
       def lmpop(*keys, modifier: "LEFT", count: nil)
         raise ArgumentError, "Pick either LEFT or RIGHT" unless %w[LEFT RIGHT].include?(modifier)
 
+        keys = keys.flatten(1)
         args = [keys.size, *keys, modifier]
         args << "COUNT" << Integer(count) if count
 

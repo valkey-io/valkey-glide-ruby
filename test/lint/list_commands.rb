@@ -247,6 +247,16 @@ module Lint
       end
     end
 
+    def test_blmpop_with_array_of_keys
+      target_version('7.0') do
+        r.lpush('{1}foo2', %w[a b])
+
+        assert_equal({ '{1}foo2' => ['a'] }, r.blmpop(0.1, %w[{1}foo {1}foo2], modifier: "RIGHT"))
+        assert_equal({ '{1}foo2' => ['b'] }, r.blmpop(0.1, ['{1}foo2']))
+        assert_nil r.blmpop(0.1, %w[{1}foo {1}foo2])
+      end
+    end
+
     def test_lmpop
       target_version('7.0') do
         assert_nil r.lmpop('{1}foo')
@@ -258,6 +268,16 @@ module Lint
 
         r.lpush('{1}foo2', %w[a b])
         assert_equal({ '{1}foo' => ['a'] }, r.lmpop('{1}foo', '{1}foo2', modifier: "RIGHT"))
+      end
+    end
+
+    def test_lmpop_with_array_of_keys
+      target_version('7.0') do
+        r.lpush('{1}foo2', %w[a b])
+
+        assert_equal({ '{1}foo2' => ['a'] }, r.lmpop(%w[{1}foo {1}foo2], modifier: "RIGHT"))
+        assert_equal({ '{1}foo2' => ['b'] }, r.lmpop(['{1}foo2']))
+        assert_nil r.lmpop(%w[{1}foo {1}foo2])
       end
     end
 
