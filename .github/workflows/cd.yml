@@ -456,3 +456,22 @@ jobs:
       POLYGLOT_ROLE_ARN: ${{ secrets.POLYGLOT_ROLE_ARN }}
       INTERNAL_TESTS_REGION: ${{ secrets.INTERNAL_TESTS_REGION }}
       POLYGLOT_FUNCTION_NAME: ${{ secrets.POLYGLOT_FUNCTION_NAME }}
+
+  appsec:
+    name: Start AppSec review
+    needs: [set-release-version, build-and-publish-gem, test-gem, test-gem-musl]
+    if: >-
+      needs.build-and-publish-gem.outputs.published == 'true' &&
+      github.ref == format('refs/tags/v{0}', needs.set-release-version.outputs.RELEASE_VERSION) &&
+      (endsWith(github.ref_name, '-rc1') ||
+       (github.event_name == 'workflow_dispatch' && contains(github.ref_name, '-rc')))
+    permissions:
+      id-token: write
+    uses: ./.github/workflows/appsec.yml
+    with:
+      mode: swarm
+      dry_run: false
+    secrets:
+      APPSEC_ROLE_ARN: ${{ secrets.APPSEC_ROLE_ARN }}
+      INTERNAL_TESTS_REGION: ${{ secrets.INTERNAL_TESTS_REGION }}
+      APPSEC_FUNCTION_NAME: ${{ secrets.APPSEC_FUNCTION_NAME }}
