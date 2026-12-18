@@ -38,28 +38,20 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
       - name: Check that the release tag exists
         if: inputs.start_tests
         env:
           RELEASE_TAG: ${{ inputs.tag }}
+          REPOSITORY_URL: ${{ github.server_url }}/${{ github.repository }}
         run: |
-          if ! git ls-remote --exit-code --tags origin "refs/tags/${RELEASE_TAG}" > /dev/null; then
+          if [[ ! "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-rc[0-9]+)?$ ]]; then
+            echo "Expected a Ruby release tag such as v1.2.0 or v1.2.0-rc1." >&2
+            exit 1
+          fi
+          if ! git ls-remote --exit-code --tags "$REPOSITORY_URL" "refs/tags/${RELEASE_TAG}" > /dev/null; then
             echo "Could not verify the requested release tag on origin." >&2
             exit 1
           fi
-
-      - name: Set up Python
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.12"
-
-      - name: Install script dependencies
-        run: python -m pip install --disable-pip-version-check -r .github/scripts/requirements.txt
 
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
@@ -71,7 +63,36 @@ jobs:
 
       - name: Check access or start tests
         env:
-          POLYGLOT_FUNCTION_NAME: ${{ secrets.POLYGLOT_FUNCTION_NAME }}
+          FUNCTION: ${{ secrets.POLYGLOT_FUNCTION_NAME }}
           RELEASE_TAG: ${{ inputs.tag }}
           START_TESTS: ${{ inputs.start_tests }}
-        run: python .github/scripts/polyglot.py
+          # A retry after a lost response could start a second build.
+          AWS_MAX_ATTEMPTS: "1"
+        run: |
+          # AWS error messages name internal resources, so print only the error code.
+          invoke() {
+            if aws lambda invoke --function-name "$FUNCTION" "$@" 2> "$RUNNER_TEMP/polyglot-error"; then
+              return 0
+            fi
+            code=$(grep -oE '\([A-Za-z]+\)' "$RUNNER_TEMP/polyglot-error" | head -n 1)
+            echo "The Polyglot Lambda invocation failed ${code:-(Unknown)}." >&2
+            exit 1
+          }
+          if [ "$START_TESTS" != "true" ]; then
+            invoke --invocation-type DryRun /dev/null > /dev/null
+            echo "Polyglot access check passed." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          response="$RUNNER_TEMP/polyglot-response.json"
+          payload=$(jq -nc --arg tag "$RELEASE_TAG" '{tag: $tag}')
+          error=$(invoke --cli-binary-format raw-in-base64-out --payload "$payload" \
+            --query FunctionError --output text "$response")
+          if [ "$error" != "None" ]; then
+            echo "Could not confirm that the Polyglot build was accepted." >&2
+            exit 1
+          fi
+          if ! run_id=$(jq -er '.build_id | capture(":(?<id>[0-9a-f-]{36})$").id' "$response" 2> /dev/null); then
+            echo "The launcher returned an invalid build ID." >&2
+            exit 1
+          fi
+          echo "Run ID: $run_id" | tee -a "$GITHUB_STEP_SUMMARY"
