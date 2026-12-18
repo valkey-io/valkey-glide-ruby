@@ -105,6 +105,18 @@ gh workflow run polyglot.yml --ref main -f start_tests=true -f tag=v1.2.0-rc1
 
 `--ref` selects the workflow revision and `tag` selects the client version under test. The job summary shows the run UUID once the build is accepted. Each start requests a new build.
 
+### AppSec review
+
+CD starts a full AppSec review in the same cases as Polyglot: after an RC1 tag push publishes the gem and both gem smoke-test jobs pass, or after a manual CD publication of a later RC from its tag. The review covers the tagged commit.
+
+Run the **AppSec Review** workflow to start an automated security review of the commit at the selected branch or tag. By default it is a dry run that only checks access. To start a review, clear **Only check access** and pick a mode: `smoke` checks the pipeline in about two minutes, and `swarm` runs the full review. For example, this command starts a full review of `main`.
+
+```bash
+gh workflow run appsec.yml --ref main -f dry_run=false -f mode=swarm
+```
+
+`--ref` selects the commit under review, so the branch or tag must contain this workflow. Other workflows in this repository can call it with `dry_run: false`. The job summary shows only the run ID, for tracking. Review results stay internal and are not posted to GitHub. Each start requests a new review.
+
 ## RuboCop
 
 ```bash
