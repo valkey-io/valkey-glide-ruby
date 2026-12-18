@@ -50,6 +50,7 @@ When working on a feature, read these paths first:
 
 | Topic | Read first |
 |-------|------------|
+| Writing or modifying code | `docs/code-quality-rubric.md` in full |
 | Connection / options | `lib/valkey.rb` (`#initialize`), `test/lint/connection_options.rb` |
 | New command | `lib/valkey/request_type.rb`, matching `lib/valkey/commands/*.rb`, `test/lint/*` |
 | Adding/reviewing tests | `docs/TESTING.md` in full, then the relevant test files |
@@ -211,6 +212,8 @@ with a custom `--body` bypasses the template, so reproduce the template structur
 in the body you pass.
 
 ### Code Quality Requirements
+
+When writing or modifying code, you MUST follow the repository's [Code Quality Rubric](./docs/code-quality-rubric.md).
 
 **RuboCop (required before commit):**
 
