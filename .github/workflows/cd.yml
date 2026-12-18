@@ -447,7 +447,6 @@ jobs:
       (endsWith(github.ref_name, '-rc1') ||
        (github.event_name == 'workflow_dispatch' && contains(github.ref_name, '-rc')))
     permissions:
-      contents: read
       id-token: write
     uses: ./.github/workflows/polyglot.yml
     with:
