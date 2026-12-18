@@ -1,0 +1,87 @@
+name: AppSec Review
+
+on:
+  workflow_call:
+    inputs:
+      mode:
+        description: Review mode, smoke or swarm
+        type: string
+        default: smoke
+      dry_run:
+        description: Only check access with a Lambda dry run
+        type: boolean
+        default: true
+    secrets:
+      APPSEC_ROLE_ARN:
+        required: true
+      INTERNAL_TESTS_REGION:
+        required: true
+      APPSEC_FUNCTION_NAME:
+        required: true
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Review mode
+        type: choice
+        options:
+          - smoke
+          - swarm
+        default: smoke
+      dry_run:
+        description: Only check access (uncheck to start the review)
+        type: boolean
+        default: true
+
+permissions:
+  id-token: write
+
+jobs:
+  appsec:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ secrets.APPSEC_ROLE_ARN }}
+          role-session-name: appsec-${{ github.run_id }}-${{ github.run_attempt }}
+          aws-region: ${{ secrets.INTERNAL_TESTS_REGION }}
+          mask-aws-account-id: true
+
+      # Review results are internal. Report only the run ID, never the response body.
+      - name: Check access or start the review
+        env:
+          FUNCTION: ${{ secrets.APPSEC_FUNCTION_NAME }}
+          COMMIT: ${{ github.sha }}
+          MODE: ${{ inputs.mode }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          # A retry after a lost response could start a second review.
+          AWS_MAX_ATTEMPTS: "1"
+        run: |
+          # AWS error messages name internal resources, so print only the error code.
+          invoke() {
+            if aws lambda invoke --function-name "$FUNCTION" "$@" 2> "$RUNNER_TEMP/appsec-error"; then
+              return 0
+            fi
+            code=$(grep -oE '\([A-Za-z]+\)' "$RUNNER_TEMP/appsec-error" | head -n 1)
+            echo "The AppSec Lambda invocation failed ${code:-(Unknown)}." >&2
+            exit 1
+          }
+          if [ "$DRY_RUN" != "false" ]; then
+            invoke --invocation-type DryRun /dev/null > /dev/null
+            echo "AppSec access check passed." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          response="$RUNNER_TEMP/appsec-response.json"
+          payload=$(jq -nc --arg commit "$COMMIT" --arg mode "$MODE" '{commit: $commit, mode: $mode}')
+          error=$(invoke --cli-binary-format raw-in-base64-out --payload "$payload" \
+            --query FunctionError --output text "$response")
+          if [ "$error" != "None" ]; then
+            echo "The AppSec review was not accepted." >&2
+            exit 1
+          fi
+          if ! run_id=$(jq -er '.run_id | select(test("^[0-9a-f-]{36}$"))' "$response" 2> /dev/null); then
+            echo "The launcher returned an invalid run ID." >&2
+            exit 1
+          fi
+          echo "Run ID: $run_id" | tee -a "$GITHUB_STEP_SUMMARY"
