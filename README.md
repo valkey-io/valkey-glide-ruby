@@ -125,6 +125,7 @@ client.get("foo")
 | `lazy_connect` | Delay the actual connection until the first command is sent |
 | `search_coordinator` | Cluster mode only. When `true`, routes `FT.SEARCH` and `FT.AGGREGATE` (without `WITH_CURSOR` or `LOCAL_ONLY`) to a random shard. Requires the valkey-search coordinator on every shard. Defaults to `false`. |
 | `periodic_checks` | Cluster topology health checks: `{ manual_interval: { duration_in_sec: N } }` or `{ disabled: true }`. Accepted (as a no-op) on standalone connections. |
+| `pubsub_reconciliation_interval_ms` | Positive unsigned 32-bit integer interval in milliseconds controlling Pub/Sub subscription reconciliation |
 
 ## Forking Support
 
