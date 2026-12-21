@@ -25,3 +25,14 @@ Writing guidelines:
 - Do not add `@raise` for validation owned by Valkey or GLIDE Core.
 - Order tags according to `Tags/Order` in [`.yard-lint.yml`](../.yard-lint.yml).
 - Use `:name` to reference keyword parameters (e.g. `:nx`).
+
+### Simplified Technical English
+
+Use ASD-STE100 Issue 9 for public API descriptions, including the prose in YARD tags. Preserve API names, command names, code, and YARD tag syntax.
+
+- Use active voice and simple verb tenses. Name the client, the server, or the caller when the distinction matters.
+- Use at most 25 words per sentence in descriptions. In procedures, use at most 20 words per sentence and give one instruction at a time. Use the imperative and put any required condition before the instruction.
+- Use the same term for the same concept. Use approved words in their approved meanings and forms. Use GLIDE and Valkey terms as technical nouns or verbs where the standard permits.
+- Keep the articles and other words that make a sentence clear. Avoid contractions and semicolons.
+
+Use the [Issue 9 rule catalog](https://github.com/AminBlg/SimpleEnglish/blob/01c43f690f33631d788e0af3055c1c07d5974128/skills/simple-english/references/rule-catalog.md) for rule numbers and software examples. Use the [official ASD-STE100 specification and dictionary](https://www.asd-ste100.org/) to verify exact rules and approved vocabulary.
