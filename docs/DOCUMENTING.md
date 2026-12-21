@@ -2,6 +2,8 @@
 
 This document is the authoritative documentation reference for Valkey GLIDE Ruby client. Follow these guidelines to ensure consistent documentation across the board.
 
+Edit only documentation in scope. Keep existing wording unless the task requires a change.
+
 ## API Documentations
 
 All public API must be documented following YARD's [Getting Started Guide](https://rubydoc.info/gems/yard/file/docs/GettingStarted.md). Specific rules are defined in [`.yard-lint.yml`](../.yard-lint.yml), and we use `yard-lint` as our linter. It requires Ruby 3.3+.

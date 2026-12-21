@@ -168,9 +168,9 @@ class Valkey
       #
       # @return [VectorField] the configured HNSW vector field
       def self.hnsw(name, dim:, metric:, type: "FLOAT32", initial_cap: nil,
-                    m: nil, ef_construction: nil, ef_runtime: nil, as: nil) # rubocop:disable Naming/VariableName -- Preserve the Valkey keyword.
+                    m: nil, ef_construction: nil, ef_runtime: nil, as: nil) # rubocop:disable Naming/VariableName -- Allow single-letter API keyword compatibility.
         new(name, algorithm: "HNSW", dim: dim, metric: metric, type: type,
-                  initial_cap: initial_cap, m: m, ef_construction: ef_construction, # rubocop:disable Naming/VariableName -- Preserve the Valkey keyword.
+                  initial_cap: initial_cap, m: m, ef_construction: ef_construction, # rubocop:disable Naming/VariableName -- Allow single-letter API keyword compatibility.
                   ef_runtime: ef_runtime, as: as)
       end
 
@@ -189,14 +189,14 @@ class Valkey
       #
       # @api private
       def initialize(name, algorithm:, dim:, metric:, type: "FLOAT32",
-                     initial_cap: nil, m: nil, ef_construction: nil, ef_runtime: nil, as: nil) # rubocop:disable Naming/VariableName -- Preserve the Valkey keyword.
+                     initial_cap: nil, m: nil, ef_construction: nil, ef_runtime: nil, as: nil) # rubocop:disable Naming/VariableName -- Allow single-letter API keyword compatibility.
         super(name, as: as)
         @algorithm = algorithm
         @dim = dim
         @metric = normalize_metric(metric)
         @type = normalize_type(type)
         @initial_cap = initial_cap
-        @m = m # rubocop:disable Naming/VariableName -- Preserve the Valkey keyword.
+        @m = m # rubocop:disable Naming/VariableName -- Allow single-letter API keyword compatibility.
         @ef_construction = ef_construction
         @ef_runtime = ef_runtime
       end
