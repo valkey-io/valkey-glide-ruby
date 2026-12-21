@@ -431,16 +431,17 @@ class Valkey
     # Vector Search commands
     FT_LIST = 2101
     FT_AGGREGATE = 2102
-    FT_ALIAS_ADD = 2103
-    FT_ALIAS_DEL = 2104
-    FT_ALIAS_LIST = 2105
-    FT_ALIAS_UPDATE = 2106
+    # TODO: Remove the FT request types not implemented by valkey-search in the next major release (#469).
+    FT_ALIAS_ADD = 2103 # deprecated: not implemented by valkey-search
+    FT_ALIAS_DEL = 2104 # deprecated: not implemented by valkey-search
+    FT_ALIAS_LIST = 2105 # deprecated: not implemented by valkey-search
+    FT_ALIAS_UPDATE = 2106 # deprecated: not implemented by valkey-search
     FT_CREATE = 2107
     FT_DROP_INDEX = 2108
-    FT_EXPLAIN = 2109
-    FT_EXPLAIN_CLI = 2110
+    FT_EXPLAIN = 2109 # deprecated: not implemented by valkey-search
+    FT_EXPLAIN_CLI = 2110 # deprecated: not implemented by valkey-search
     FT_INFO = 2111
-    FT_PROFILE = 2112
+    FT_PROFILE = 2112 # deprecated: not implemented by valkey-search
     FT_SEARCH = 2113
   end
 end

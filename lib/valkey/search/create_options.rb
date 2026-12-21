@@ -19,12 +19,12 @@ class Valkey
       # @param [Array<String>, nil] stopwords - custom stopwords (mutually exclusive with no_stopwords)
       # @param [Boolean] no_stopwords - emit NOSTOPWORDS
       # @param [String, nil] filter - a filter expression limiting which
-      #   documents the index applies to (valkey-search 1.3.0). A document
+      #   documents the index applies to. A document
       #   that doesn't match this expression is excluded from the index even
       #   if its key matches a configured prefix. Cannot be empty.
       # @param [String, nil] score_field - the name of a document field whose
       #   numeric value is used as the document's custom score, multiplying
-      #   into the final relevance score (valkey-search 1.3.0). The field
+      #   into the final relevance score. The field
       #   must already exist in the document; it is not itself a schema
       #   definition. FT.INFO only reports this back under
       #   `index_definition`'s `score_field` key when `search.emulate-release`

@@ -18,16 +18,16 @@ GLIDE Ruby follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
-- Added support for the `search_coordinator` connection option to route cluster `FT.SEARCH`, `FT.AGGREGATE` and `FT.PROFILE` to a random shard. ([#456](https://github.com/valkey-io/valkey-glide-ruby/pull/456))
+- Added support for the `search_coordinator` connection option to route cluster `FT.SEARCH` and `FT.AGGREGATE` to a random shard. ([#456](https://github.com/valkey-io/valkey-glide-ruby/pull/456))
 - Added support for `hsetex(key, *attrs, ...)` with multiple fields and the `fnx:`, `fxx:`, `ex:`, `px:`, `exat:`, `pxat:`, and `keepttl:` options matching redis-rb, and the `nx:` and `xx:` key conditions with Valkey 9.1 or later. ([#447](https://github.com/valkey-io/valkey-glide-ruby/pull/447))
 - Added support for SET IFNE with Valkey 9.2 or later. ([#440](https://github.com/valkey-io/valkey-glide-ruby/pull/440))
 - Added support for SET IFEQ with Valkey 8.1 or later. ([#449](https://github.com/valkey-io/valkey-glide-ruby/pull/449))
 - Added support for `DELEX` with Valkey 9.2 or later. ([#451](https://github.com/valkey-io/valkey-glide-ruby/pull/451))
 - Added support for valkey-search 1.3 in the `FT.*` API: ([#412](https://github.com/valkey-io/valkey-glide-ruby/pull/412))
-  - `ft_hybrid(index, search_arm, vsim_arm, options = nil, **kwargs)` with `HybridSearchArm.new(query, scorer: nil, yield_score_as: nil)`, `HybridVsimArm.new(field, vector, k: nil, ef_runtime: nil, yield_score_as: nil, filter: nil)`, `HybridVsimFilter.new(expression, policy: nil)`, `HybridCombine.rrf(constant: nil, window: nil, yield_score_as: nil)`, `HybridCombine.linear(alpha: nil, beta: nil, window: nil, yield_score_as: nil)`, `HybridCombine.function(expr, window: nil, yield_score_as: nil)`, `HybridOptions.new(combine: nil, load: nil, clauses: nil, with_cursor: nil, local_only: false, timeout: nil, params: nil, dialect: nil)`, and the `HybridFilterPolicy` constants `ADHOC` and `BATCHES`
+  - `ft_hybrid(index, search_arm, vsim_arm, options = nil, **kwargs)` with `HybridSearchArm.new(query, yield_score_as: nil)`, `HybridVsimArm.new(field, vector, k: nil, ef_runtime: nil, yield_score_as: nil, filter: nil)`, `HybridVsimFilter.new(expression, policy: nil)`, `HybridCombine.rrf(constant: nil, window: nil, yield_score_as: nil)`, `HybridCombine.linear(alpha: nil, beta: nil, window: nil, yield_score_as: nil)`, `HybridCombine.function(expr, window: nil, yield_score_as: nil)`, `HybridOptions.new(combine: nil, load: nil, clauses: nil, with_cursor: nil, timeout: nil, params: nil)`, and the `HybridFilterPolicy` constants `ADHOC` and `BATCHES`
   - `ft_cursor_read(index, cursor_id, count: nil)`, `ft_cursor_del(index, cursor_id)`, and `WithCursor.new(count: nil, maxidle: nil)` for `AggregateOptions` and `HybridOptions`
-  - `in_keys:`, `count:`, `with_scores:` and `scorer:` on `SearchOptions` and `ft_search`, and a `score` attribute on `SearchResult::Document`
-  - `add_scores:`, `scorer:` and `with_cursor:` on `AggregateOptions` and `ft_aggregate`, `LoadField.new(field_identifier, as: nil)` in `load:`, and the `Reducer.to_list(property, as: nil)`, `Reducer.first_value(property, by: nil, order: nil, as: nil)` and `Reducer.random_sample(property, size, as: nil)` reducers
+  - `in_keys:`, `count:` and `with_scores:` on `SearchOptions` and `ft_search`, and a `score` attribute on `SearchResult::Document`
+  - `add_scores:` and `with_cursor:` on `AggregateOptions` and `ft_aggregate`, `LoadField.new(field_identifier, as: nil)` in `load:`, and the `Reducer.to_list(property, as: nil)`, `Reducer.first_value(property, by: nil, order: nil, as: nil)` and `Reducer.random_sample(property, size, as: nil)` reducers
   - `FLOAT16` and `BFLOAT16` vector types and `filter:` and `score_field:` on `CreateOptions`
 
 ### Changed

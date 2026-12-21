@@ -9,7 +9,11 @@ class Valkey
     SHARD_SCOPES = { all_shards: "ALLSHARDS", some_shards: "SOMESHARDS" }.freeze
     # Cluster consistency flags shared by SEARCH/AGGREGATE/INFO.
     CONSISTENCY = { consistent: "CONSISTENT", inconsistent: "INCONSISTENT" }.freeze
+    # TODO: Remove DIALECTS in the next major release (#469).
+
     # Query dialects accepted by Valkey-native search (only DIALECT 2).
+    #
+    # @deprecated Valkey-search supports only DIALECT 2, which is also the default.
     DIALECTS = [2].freeze
     # FT.AGGREGATE REDUCE functions with a {Reducer} class method. Not
     # enforced as a closed set — {Reducer.new} accepts any function name so a
@@ -22,8 +26,8 @@ class Valkey
     DATA_TYPES = { hash: "HASH", json: "JSON" }.freeze
     # VECTOR field DISTANCE_METRIC values ({VectorField}).
     DISTANCE_METRICS = { l2: "L2", ip: "IP", cosine: "COSINE" }.freeze
-    # VECTOR field element types: FLOAT32 plus the valkey-search 1.3.0
-    # half-precision types FLOAT16 (IEEE 754 half precision) and BFLOAT16
+    # VECTOR field element types: FLOAT32 plus the half-precision
+    # types FLOAT16 (IEEE 754 half precision) and BFLOAT16
     # (truncated IEEE 754 single precision). Packing is the caller's
     # responsibility -- GLIDE does not convert vector bytes between types.
     # The engine may refuse to create or load a BFLOAT16 index on a host
@@ -56,7 +60,11 @@ class Valkey
     # @return [Integer, nil] the validated dialect
     #
     # @raise [ArgumentError] when the dialect is unsupported
+    #
+    # @deprecated Valkey-search supports only DIALECT 2, which is also the default.
+    # @api private
     def self.normalize_dialect(dialect)
+      # TODO: Remove normalize_dialect in the next major release (#469).
       return nil if dialect.nil?
       return dialect if DIALECTS.include?(dialect)
 

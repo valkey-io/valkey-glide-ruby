@@ -110,6 +110,24 @@ class TestSearchAggregate < Minitest::Test
                  S::Reducer.random_sample("@score", 5).to_args
   end
 
+  def test_reducer_count_distinctish
+    assert_equal ["REDUCE", "COUNT_DISTINCTISH", 1, "@user", "AS", "approx_users"],
+                 S::Reducer.count_distinctish("@user", as: "approx_users").to_args
+  end
+
+  def test_reducer_count_distinctish_without_alias
+    assert_equal ["REDUCE", "COUNT_DISTINCTISH", 1, "@user"], S::Reducer.count_distinctish("@user").to_args
+  end
+
+  def test_reducer_quantile
+    assert_equal ["REDUCE", "QUANTILE", 2, "@latency", "0.95", "AS", "p95"],
+                 S::Reducer.quantile("@latency", 0.95, as: "p95").to_args
+  end
+
+  def test_reducer_quantile_without_alias_and_integer_bound
+    assert_equal ["REDUCE", "QUANTILE", 2, "@latency", "1"], S::Reducer.quantile("@latency", 1).to_args
+  end
+
   # ---- GroupBy clause ----
 
   def test_group_by_with_reducers
@@ -206,9 +224,8 @@ class TestSearchAggregate < Minitest::Test
   end
 
   def test_aggregate_options_top_level_before_clauses
-    opts = S::AggregateOptions.new(verbatim: true, dialect: 2,
-                                   clauses: [S::Filter.new("@x > 1")])
-    assert_equal ["VERBATIM", "DIALECT", 2, "FILTER", "@x > 1"], opts.to_args
+    opts = S::AggregateOptions.new(verbatim: true, clauses: [S::Filter.new("@x > 1")])
+    assert_equal ["VERBATIM", "FILTER", "@x > 1"], opts.to_args
   end
 
   def test_aggregate_options_load_fields
@@ -256,20 +273,18 @@ class TestSearchAggregate < Minitest::Test
     assert_equal ["ADDSCORES"], opts.to_args
   end
 
-  def test_aggregate_options_scorer
-    opts = S::AggregateOptions.new(scorer: "BM25STD")
-    assert_equal %w[SCORER BM25STD], opts.to_args
-  end
-
   def test_aggregate_options_with_cursor
     opts = S::AggregateOptions.new(with_cursor: S::WithCursor.new(count: 10))
     assert_equal ["WITHCURSOR", "COUNT", 10], opts.to_args
   end
 
   def test_aggregate_options_dialect_scoring_cursor_order
-    opts = S::AggregateOptions.new(dialect: 2, add_scores: true, scorer: "BM25STD",
-                                   with_cursor: S::WithCursor.new(count: 1))
-    assert_equal ["DIALECT", 2, "ADDSCORES", "SCORER", "BM25STD", "WITHCURSOR", "COUNT", 1], opts.to_args
+    opts = nil
+    capture_io do
+      opts = S::AggregateOptions.new(dialect: 2, add_scores: true,
+                                     with_cursor: S::WithCursor.new(count: 1))
+    end
+    assert_equal ["DIALECT", 2, "ADDSCORES", "WITHCURSOR", "COUNT", 1], opts.to_args
   end
 
   def test_aggregate_options_rejects_non_clause

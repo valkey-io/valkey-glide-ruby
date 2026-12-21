@@ -165,7 +165,8 @@ class Valkey
         :request_type, :int,  # Assuming RequestType is repr(C) enum
         :args, :pointer,      # *const *const u8 (pointer to array of pointers to args)
         :arg_count, :ulong,   # usize (number of arguments)
-        :args_len, :pointer   # *const usize (pointer to array of argument lengths)
+        :args_len, :pointer,  # *const usize (pointer to array of argument lengths)
+        :route_info, :pointer # *const RouteInfo (per-command route; NULL for none)
       )
     end
 
