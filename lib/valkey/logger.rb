@@ -50,8 +50,8 @@ class Valkey
       # existing configuration.
       #
       # @param [Symbol, String, nil] level - one of {LEVELS}; `nil` selects the native default (`:warn`)
-      # @param [String, nil] file_name - log to files with this name instead of the console; `nil` or an empty
-      #   string logs to the console
+      # @param [String, nil] file_name - log to files with this UTF-8 name. Use `nil` or an empty string to log to
+      #   the console.
       #
       # @return [void]
       def init(level: nil, file_name: nil)
@@ -67,8 +67,8 @@ class Valkey
       # If reconfiguration fails, the previous configuration stays in effect.
       #
       # @param [Symbol, String, nil] level - one of {LEVELS}; `nil` selects the native default (`:warn`)
-      # @param [String, nil] file_name - log to files with this name instead of the console; `nil` or an empty
-      #   string logs to the console
+      # @param [String, nil] file_name - log to files with this UTF-8 name. Use `nil` or an empty string to log to
+      #   the console.
       #
       # @return [void]
       def set_logger_config(level: nil, file_name: nil)
