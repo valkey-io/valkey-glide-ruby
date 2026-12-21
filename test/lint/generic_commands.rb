@@ -102,26 +102,26 @@ module Lint
 
     def test_dump_and_restore
       r.set("foo", "a")
-      v = r.dump("foo")
+      foo_dump = r.dump("foo")
       r.del("foo")
 
-      assert r.restore("foo", 1000, v)
+      assert r.restore("foo", 1000, foo_dump)
       assert_equal "a", r.get("foo")
       assert [0, 1].include? r.ttl("foo")
 
       r.rpush("bar", %w[b c d])
-      w = r.dump("bar")
+      bar_dump = r.dump("bar")
       r.del("bar")
 
-      assert r.restore("bar", 1000, w)
+      assert r.restore("bar", 1000, bar_dump)
       assert_equal %w[b c d], r.lrange("bar", 0, -1)
       assert [0, 1].include? r.ttl("bar")
 
       r.set("bar", "somethingelse")
-      assert_raises(Valkey::CommandError) { r.restore("bar", 1000, w) } # ensure by default replace is false
-      assert_raises(Valkey::CommandError) { r.restore("bar", 1000, w, replace: false) }
+      assert_raises(Valkey::CommandError) { r.restore("bar", 1000, bar_dump) } # ensure by default replace is false
+      assert_raises(Valkey::CommandError) { r.restore("bar", 1000, bar_dump, replace: false) }
       assert_equal "somethingelse", r.get("bar")
-      assert r.restore("bar", 1000, w, replace: true)
+      assert r.restore("bar", 1000, bar_dump, replace: true)
       assert_equal %w[b c d], r.lrange("bar", 0, -1)
       assert [0, 1].include? r.ttl("bar")
     end
@@ -518,9 +518,9 @@ module Lint
       assert_equal 2, result.size
       assert_kind_of Integer, result[0]
       assert_kind_of Integer, result[1]
-    rescue Valkey::CommandError => e
-      if e.message.include?("WAITAOF") || e.message.include?("unknown") || e.message.include?("AOF")
-        skip("WAITAOF not available: #{e.message}")
+    rescue Valkey::CommandError => error
+      if error.message.include?("WAITAOF") || error.message.include?("unknown") || error.message.include?("AOF")
+        skip("WAITAOF not available: #{error.message}")
       end
       raise
     end
@@ -529,9 +529,9 @@ module Lint
       result = r.waitaof(0, 0, 100)
       assert_kind_of Array, result
       assert_equal 2, result.size
-    rescue Valkey::CommandError => e
-      if e.message.include?("WAITAOF") || e.message.include?("unknown") || e.message.include?("AOF")
-        skip("WAITAOF not available: #{e.message}")
+    rescue Valkey::CommandError => error
+      if error.message.include?("WAITAOF") || error.message.include?("unknown") || error.message.include?("AOF")
+        skip("WAITAOF not available: #{error.message}")
       end
       raise
     end

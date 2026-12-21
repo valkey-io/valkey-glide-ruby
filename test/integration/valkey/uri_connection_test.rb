@@ -118,7 +118,7 @@ module ValkeyTests
 
       # Verify client name is set
       client_list = client.client_list
-      assert(client_list.any? { |c| c["name"] == "test_client" })
+      assert(client_list.any? { |client_info| client_info["name"] == "test_client" })
 
       client.close
     end
@@ -396,11 +396,11 @@ module ValkeyTests
       # Test that multiple connections can be created simultaneously
       clients = []
 
-      5.times do |i|
+      5.times do |index|
         clients << ::Valkey.new(
           host: "localhost",
           port: 6379,
-          client_name: "test_client_#{i}"
+          client_name: "test_client_#{index}"
         )
       end
 

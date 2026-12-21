@@ -38,7 +38,7 @@ module FtAggregateTests
                                             reducers: [Valkey::Search::Reducer.to_list("@price", as: "prices")])]
     )
     assert_equal 1, tolist.length
-    prices = tolist[0]["prices"].map { |v| v.is_a?(String) ? v : v.to_s }.sort
+    prices = tolist[0]["prices"].map { |price| price.is_a?(String) ? price : price.to_s }.sort
     assert_equal %w[10 20], prices
 
     first_value = @client.ft_aggregate(
@@ -69,7 +69,7 @@ module FtAggregateTests
     @client.ft_create(@index, [Valkey::Search::VectorField.flat("vec", dim: 2, metric: :l2)],
                       on: :hash, prefixes: [@prefix])
     points = [[0.0, 0.0], [1.0, 0.0], [3.0, 0.0]]
-    points.each_with_index { |coords, i| @client.hset("#{@prefix}#{i}", "vec", coords.pack("f*")) }
+    points.each_with_index { |coords, point_index| @client.hset("#{@prefix}#{point_index}", "vec", coords.pack("f*")) }
     poll_until_indexed(@client, @index, points.size)
 
     blob = [0.0, 0.0].pack("f*")
@@ -134,7 +134,7 @@ module FtAggregateTests
 
   def test_aggregate_sortby_adjacent_limit_widens_retained_rows
     @client.ft_create(@index, [Valkey::Search::NumericField.new("n")], on: :hash, prefixes: [@prefix])
-    (1..20).each { |i| @client.hset("#{@prefix}d#{i}", "n", i.to_s) }
+    (1..20).each { |document_number| @client.hset("#{@prefix}d#{document_number}", "n", document_number.to_s) }
     poll_until_indexed(@client, @index, 20)
 
     sort_asc = Valkey::Search::SortBy.new("@n", :asc)

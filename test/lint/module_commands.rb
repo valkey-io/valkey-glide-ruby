@@ -9,9 +9,9 @@ module Lint
       super
       # Check if module is already loaded
       @module_was_loaded = module_loaded?
-    rescue Valkey::CommandError => e
+    rescue Valkey::CommandError => error
       # If MODULE commands aren't enabled, we can't check if module is loaded
-      @module_was_loaded = false if e.message.include?("MODULE command not allowed")
+      @module_was_loaded = false if error.message.include?("MODULE command not allowed")
     end
 
     def teardown
@@ -24,17 +24,17 @@ module Lint
 
           # Try to unload the module
           r.module_unload(MODULE_NAME)
-        rescue Valkey::CommandError => e
+        rescue Valkey::CommandError => error
           # Some modules like RedisBloom can't be unloaded if they export data types
           # This is expected Valkey/Redis behavior, not a test failure
-          unless e.message.include?("can't unload") || e.message.include?("data types")
-            warn "Warning: Unexpected error unloading module #{MODULE_NAME}: #{e.message}"
+          unless error.message.include?("can't unload") || error.message.include?("data types")
+            warn "Warning: Unexpected error unloading module #{MODULE_NAME}: #{error.message}"
           end
         end
       end
-    rescue StandardError => e
+    rescue StandardError => error
       # Ignore errors in teardown to not mask test failures
-      warn "Warning: Error in teardown: #{e.message}"
+      warn "Warning: Error in teardown: #{error.message}"
     ensure
       super
     end
@@ -44,8 +44,8 @@ module Lint
         # MODULE LIST should return an array
         list = r.module_list
         assert_kind_of Array, list
-      rescue Valkey::CommandError => e
-        skip("MODULE commands not enabled") if e.message.include?("MODULE command not allowed")
+      rescue Valkey::CommandError => error
+        skip("MODULE commands not enabled") if error.message.include?("MODULE command not allowed")
         raise
       end
     end
@@ -62,12 +62,12 @@ module Lint
           # Verify module is loaded
         end
         assert module_loaded?, "Module #{MODULE_NAME} should be in the list"
-      rescue Valkey::CommandError => e
-        if e.message.include?("MODULE command not allowed")
+      rescue Valkey::CommandError => error
+        if error.message.include?("MODULE command not allowed")
           skip("MODULE commands not enabled")
-        elsif e.message.include?("No such file") || e.message.include?("cannot open")
+        elsif error.message.include?("No such file") || error.message.include?("cannot open")
           skip("Module file not available at #{MODULE_PATH}")
-        elsif e.message.include?("Error loading")
+        elsif error.message.include?("Error loading")
           skip("Module failed to load on this engine version")
         else
           raise
@@ -85,12 +85,12 @@ module Lint
           result = r.module_load(MODULE_PATH)
           assert_equal "OK", result
         end
-      rescue Valkey::CommandError => e
-        if e.message.include?("MODULE command not allowed")
+      rescue Valkey::CommandError => error
+        if error.message.include?("MODULE command not allowed")
           skip("MODULE commands not enabled")
-        elsif e.message.include?("No such file") || e.message.include?("cannot open")
+        elsif error.message.include?("No such file") || error.message.include?("cannot open")
           skip("Module file not available at #{MODULE_PATH}")
-        elsif e.message.include?("Error loading")
+        elsif error.message.include?("Error loading")
           skip("Module failed to load on this engine version")
         else
           raise
@@ -104,10 +104,10 @@ module Lint
         unless module_loaded?
           begin
             r.module_load(MODULE_PATH)
-          rescue Valkey::CommandError => e
-            if e.message.include?("MODULE command not allowed")
+          rescue Valkey::CommandError => error
+            if error.message.include?("MODULE command not allowed")
               skip("MODULE commands not enabled or module file not available")
-            elsif e.message.include?("Error loading")
+            elsif error.message.include?("Error loading")
               skip("Module failed to load on this engine version")
             end
             raise
@@ -127,12 +127,12 @@ module Lint
           result = r.module_unload(MODULE_NAME)
           assert_equal "OK", result
           assert !module_loaded?, "Module #{MODULE_NAME} should not be in the list after unload"
-        rescue Valkey::CommandError => e
+        rescue Valkey::CommandError => error
           # Some modules like RedisBloom export data types and cannot be unloaded
           # This is expected Valkey/Redis behavior
-          if e.message.include?("can't unload") || e.message.include?("data types")
+          if error.message.include?("can't unload") || error.message.include?("data types")
             skip("Module #{MODULE_NAME} cannot be unloaded (exports data types)")
-          elsif e.message.include?("MODULE command not allowed")
+          elsif error.message.include?("MODULE command not allowed")
             skip("MODULE commands not enabled")
           else
             raise
@@ -152,10 +152,10 @@ module Lint
           # Verify module is loaded
         end
         assert module_loaded?, "Module #{MODULE_NAME} should be in the list"
-      rescue Valkey::CommandError => e
-        if e.message.include?("MODULE command not allowed")
+      rescue Valkey::CommandError => error
+        if error.message.include?("MODULE command not allowed")
           skip("MODULE commands not enabled")
-        elsif e.message.include?("No such file") || e.message.include?("cannot open")
+        elsif error.message.include?("No such file") || error.message.include?("cannot open")
           skip("Module file not available at #{MODULE_PATH}")
         else
           raise
@@ -172,10 +172,10 @@ module Lint
           result = r.module_loadex(MODULE_PATH, args: [])
           assert_equal "OK", result
         end
-      rescue Valkey::CommandError => e
-        if e.message.include?("MODULE command not allowed")
+      rescue Valkey::CommandError => error
+        if error.message.include?("MODULE command not allowed")
           skip("MODULE commands not enabled")
-        elsif e.message.include?("No such file") || e.message.include?("cannot open")
+        elsif error.message.include?("No such file") || error.message.include?("cannot open")
           skip("Module file not available at #{MODULE_PATH}")
         else
           raise
@@ -192,10 +192,10 @@ module Lint
           result = r.module_loadex(MODULE_PATH, configs: {}, args: [])
           assert_equal "OK", result
         end
-      rescue Valkey::CommandError => e
-        if e.message.include?("MODULE command not allowed")
+      rescue Valkey::CommandError => error
+        if error.message.include?("MODULE command not allowed")
           skip("MODULE commands not enabled")
-        elsif e.message.include?("No such file") || e.message.include?("cannot open")
+        elsif error.message.include?("No such file") || error.message.include?("cannot open")
           skip("Module file not available at #{MODULE_PATH}")
         else
           raise
@@ -207,8 +207,8 @@ module Lint
       target_version "4.0" do
         list = r.module(:list)
         assert_kind_of Array, list
-      rescue Valkey::CommandError => e
-        skip("MODULE commands not enabled") if e.message.include?("MODULE command not allowed")
+      rescue Valkey::CommandError => error
+        skip("MODULE commands not enabled") if error.message.include?("MODULE command not allowed")
         raise
       end
     end
@@ -222,12 +222,12 @@ module Lint
           result = r.module(:load, MODULE_PATH)
           assert_equal "OK", result
         end
-      rescue Valkey::CommandError => e
-        if e.message.include?("MODULE command not allowed")
+      rescue Valkey::CommandError => error
+        if error.message.include?("MODULE command not allowed")
           skip("MODULE commands not enabled")
-        elsif e.message.include?("No such file") || e.message.include?("cannot open")
+        elsif error.message.include?("No such file") || error.message.include?("cannot open")
           skip("Module file not available at #{MODULE_PATH}")
-        elsif e.message.include?("Error loading")
+        elsif error.message.include?("Error loading")
           skip("Module failed to load on this engine version")
         else
           raise
@@ -241,10 +241,10 @@ module Lint
         unless module_loaded?
           begin
             r.module(:load, MODULE_PATH)
-          rescue Valkey::CommandError => e
-            if e.message.include?("MODULE command not allowed")
+          rescue Valkey::CommandError => error
+            if error.message.include?("MODULE command not allowed")
               skip("MODULE commands not enabled or module file not available")
-            elsif e.message.include?("Error loading")
+            elsif error.message.include?("Error loading")
               skip("Module failed to load on this engine version")
             end
             raise
@@ -264,12 +264,12 @@ module Lint
           result = r.module(:unload, MODULE_NAME)
           assert_equal "OK", result
           assert !module_loaded?, "Module #{MODULE_NAME} should not be in the list after unload"
-        rescue Valkey::CommandError => e
+        rescue Valkey::CommandError => error
           # Some modules like RedisBloom export data types and cannot be unloaded
           # This is expected Valkey/Redis behavior
-          if e.message.include?("can't unload") || e.message.include?("data types")
+          if error.message.include?("can't unload") || error.message.include?("data types")
             skip("Module #{MODULE_NAME} cannot be unloaded (exports data types)")
-          elsif e.message.include?("MODULE command not allowed")
+          elsif error.message.include?("MODULE command not allowed")
             skip("MODULE commands not enabled")
           else
             raise
@@ -287,10 +287,10 @@ module Lint
           result = r.module(:loadex, MODULE_PATH)
           assert_equal "OK", result
         end
-      rescue Valkey::CommandError => e
-        if e.message.include?("MODULE command not allowed")
+      rescue Valkey::CommandError => error
+        if error.message.include?("MODULE command not allowed")
           skip("MODULE commands not enabled")
-        elsif e.message.include?("No such file") || e.message.include?("cannot open")
+        elsif error.message.include?("No such file") || error.message.include?("cannot open")
           skip("Module file not available at #{MODULE_PATH}")
         else
           raise
@@ -303,9 +303,9 @@ module Lint
     def module_loaded?
       list = r.module_list
       list.any? { |entry| Valkey::Utils::Hashify.call(entry)["name"] == MODULE_NAME }
-    rescue Valkey::CommandError => e
+    rescue Valkey::CommandError => error
       # If MODULE commands aren't enabled, assume module is not loaded
-      return false if e.message.include?("MODULE command not allowed")
+      return false if error.message.include?("MODULE command not allowed")
 
       raise
     end

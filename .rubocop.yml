@@ -19,6 +19,13 @@ Metrics/PerceivedComplexity:
 Style/Documentation:
   Enabled: false
 
+Naming/VariableName:
+  ForbiddenPatterns:
+    - '\A[[:alpha:]]\z'
+
+Naming/RescuedExceptionsVariableName:
+  PreferredName: error
+
 Naming/MethodParameterName:
   Enabled: false
 

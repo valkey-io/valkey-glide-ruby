@@ -9,16 +9,16 @@ module Lint
     # script commands
 
     def test_script_exists
-      a = to_sha("return 1")
-      b = a.succ
+      cached_sha = to_sha("return 1")
+      unknown_sha = cached_sha.succ
 
-      r.invoke_script(a)
+      r.invoke_script(cached_sha)
 
-      assert_equal true, r.script(:exists, a)
-      assert_equal false, r.script(:exists, b)
-      assert_equal [true], r.script(:exists, [a])
-      assert_equal [false], r.script(:exists, [b])
-      assert_equal [true, false], r.script(:exists, [a, b])
+      assert_equal true, r.script(:exists, cached_sha)
+      assert_equal false, r.script(:exists, unknown_sha)
+      assert_equal [true], r.script(:exists, [cached_sha])
+      assert_equal [false], r.script(:exists, [unknown_sha])
+      assert_equal [true, false], r.script(:exists, [cached_sha, unknown_sha])
     end
 
     def test_script_flush
@@ -184,8 +184,8 @@ module Lint
       script = "return #KEYS + #ARGV"
       sha = r.script_load(script)
 
-      large_keys = (1..50).map { |i| "key#{i}" }
-      large_args = (1..50).map { |i| "arg#{i}" }
+      large_keys = (1..50).map { |key_number| "key#{key_number}" }
+      large_args = (1..50).map { |argument_number| "arg#{argument_number}" }
 
       eval_result = r.eval(script, keys: large_keys, args: large_args)
       evalsha_result = r.evalsha(sha, keys: large_keys, args: large_args)

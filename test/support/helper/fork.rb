@@ -66,11 +66,11 @@ module Helper
         payload =
           begin
             { value: yield }
-          rescue Exception => e # rubocop:disable Lint/RescueException
+          rescue Exception => error # rubocop:disable Lint/RescueException
             # Must catch everything, including Minitest::Assertion, or a failure
             # inside the child reaches the parent as a bare exit code.
             status = 1
-            { error: "#{e.class}: #{e.message}" }
+            { error: "#{error.class}: #{error.message}" }
           end
 
         begin

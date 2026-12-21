@@ -81,7 +81,7 @@ class Valkey
     def self.params_tokens(params)
       return [] if params.nil? || params.empty?
 
-      flat = params.flat_map { |k, v| [k.to_s, v] }
+      flat = params.flat_map { |key, value| [key.to_s, value] }
       ["PARAMS", flat.length, *flat]
     end
 

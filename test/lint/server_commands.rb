@@ -214,10 +214,11 @@ module Lint
       # CONFIG REWRITE may fail with read-only file system or succeed
       result = r.config(:rewrite)
       assert_equal "OK", result
-    rescue Valkey::CommandError => e
+    rescue Valkey::CommandError => error
       # Expected error when config file is read-only or other file system issues
-      assert e.message.include?("Read-only") || e.message.include?("file system") || e.message.include?("config"),
-             "Expected config rewrite error about file system or config, got: #{e.message}"
+      assert error.message.include?("Read-only") || error.message.include?("file system") ||
+             error.message.include?("config"),
+             "Expected config rewrite error about file system or config, got: #{error.message}"
     end
 
     def test_config_invalid
@@ -504,7 +505,7 @@ module Lint
       result = r.latency_doctor
       if result.is_a?(Hash)
         # In cluster mode, returns {"host:port" => "message", ...}
-        result.each_value { |v| assert_kind_of String, v }
+        result.each_value { |value| assert_kind_of String, value }
       elsif result.is_a?(Array)
         assert result.size >= 2, "Expected array with at least 2 elements"
         assert_kind_of String, result[1], "Expected second element to be a String"
@@ -513,10 +514,10 @@ module Lint
         assert_kind_of String, result
         assert !result.empty?, "Expected latency_doctor to return a non-empty string"
       end
-    rescue Valkey::CommandError => e
+    rescue Valkey::CommandError => error
       # Skip if latency monitoring is not available or not enabled
-      if e.message.include?("LATENCY") || e.message.include?("unknown")
-        skip("LATENCY DOCTOR not available: #{e.message}")
+      if error.message.include?("LATENCY") || error.message.include?("unknown")
+        skip("LATENCY DOCTOR not available: #{error.message}")
       end
       raise
     end
@@ -529,10 +530,10 @@ module Lint
       result = r.latency_graph("command")
       assert_kind_of String, result
       # Graph may be empty if no events recorded, but should still return a string
-    rescue Valkey::CommandError => e
+    rescue Valkey::CommandError => error
       # Skip if latency monitoring is not available, event doesn't exist, or no samples
-      if e.message.include?("LATENCY") || e.message.include?("unknown") || e.message.include?("No samples")
-        skip("LATENCY GRAPH not available: #{e.message}")
+      if error.message.include?("LATENCY") || error.message.include?("unknown") || error.message.include?("No samples")
+        skip("LATENCY GRAPH not available: #{error.message}")
       end
       raise
     end
@@ -560,10 +561,10 @@ module Lint
       assert_kind_of Integer, result.dig("set", "calls")
       assert_kind_of Hash, result.dig("set", "histogram_usec")
       refute_empty result.dig("set", "histogram_usec")
-    rescue Valkey::CommandError => e
+    rescue Valkey::CommandError => error
       # Skip if latency monitoring is not available
-      if e.message.include?("LATENCY") || e.message.include?("unknown")
-        skip("LATENCY HISTOGRAM not available: #{e.message}")
+      if error.message.include?("LATENCY") || error.message.include?("unknown")
+        skip("LATENCY HISTOGRAM not available: #{error.message}")
       end
       raise
     end
@@ -576,13 +577,13 @@ module Lint
       result = r.latency_history("command")
       if result.is_a?(Hash)
         # In cluster mode, returns {"host:port" => [...], ...}
-        result.each_value { |v| assert_kind_of Array, v }
+        result.each_value { |value| assert_kind_of Array, value }
       elsif result.is_a?(String)
         # No samples available - this is valid
         assert !result.empty?, "Expected non-empty string response"
       else
         assert_kind_of Array, result
-        entries = result.reject { |e| e.is_a?(String) && e.include?(":") }
+        entries = result.reject { |reply_entry| reply_entry.is_a?(String) && reply_entry.include?(":") }
         entries.each do |entry|
           next unless entry.is_a?(Array) && entry.size >= 2
 
@@ -591,10 +592,10 @@ module Lint
           assert_kind_of Integer, entry[1], "Expected latency to be an Integer"
         end
       end
-    rescue Valkey::CommandError => e
+    rescue Valkey::CommandError => error
       # Skip if latency monitoring is not available or event doesn't exist
-      if e.message.include?("LATENCY") || e.message.include?("unknown") || e.message.include?("No samples")
-        skip("LATENCY HISTORY not available: #{e.message}")
+      if error.message.include?("LATENCY") || error.message.include?("unknown") || error.message.include?("No samples")
+        skip("LATENCY HISTORY not available: #{error.message}")
       end
       raise
     end
@@ -607,13 +608,13 @@ module Lint
       result = r.latency_latest
       if result.is_a?(Hash)
         # In cluster mode, returns {"host:port" => [...], ...}
-        result.each_value { |v| assert_kind_of Array, v }
+        result.each_value { |value| assert_kind_of Array, value }
       elsif result.is_a?(String)
         # No samples available - this is valid
         assert !result.empty?, "Expected non-empty string response"
       else
         assert_kind_of Array, result
-        entries = result.reject { |e| e.is_a?(String) && e.include?(":") }
+        entries = result.reject { |reply_entry| reply_entry.is_a?(String) && reply_entry.include?(":") }
         entries.each do |entry|
           next unless entry.is_a?(Array) && entry.size >= 4
 
@@ -624,10 +625,10 @@ module Lint
           assert_kind_of Integer, entry[3], "Expected max latency to be an Integer"
         end
       end
-    rescue Valkey::CommandError => e
+    rescue Valkey::CommandError => error
       # Skip if latency monitoring is not available
-      if e.message.include?("LATENCY") || e.message.include?("unknown")
-        skip("LATENCY LATEST not available: #{e.message}")
+      if error.message.include?("LATENCY") || error.message.include?("unknown")
+        skip("LATENCY LATEST not available: #{error.message}")
       end
       raise
     end
@@ -645,10 +646,10 @@ module Lint
       result = r.latency_reset("command", "fast-command")
       assert_kind_of Integer, result
       assert result >= 0, "Expected reset count to be non-negative"
-    rescue Valkey::CommandError => e
+    rescue Valkey::CommandError => error
       # Skip if latency monitoring is not available
-      if e.message.include?("LATENCY") || e.message.include?("unknown")
-        skip("LATENCY RESET not available: #{e.message}")
+      if error.message.include?("LATENCY") || error.message.include?("unknown")
+        skip("LATENCY RESET not available: #{error.message}")
       end
       raise
     end
@@ -663,7 +664,7 @@ module Lint
           assert !msg.empty?, "Expected memory_doctor message to be non-empty"
         end
       elsif result.is_a?(Array)
-        messages = result.reject { |e| e.is_a?(String) && e.match?(/^\d+\.\d+\.\d+\.\d+:\d+$/) }
+        messages = result.reject { |message| message.is_a?(String) && message.match?(/^\d+\.\d+\.\d+\.\d+:\d+$/) }
         assert !messages.empty?, "Expected memory_doctor to return at least one message"
         messages.each do |msg|
           assert_kind_of String, msg
@@ -673,9 +674,11 @@ module Lint
         assert_kind_of String, result
         assert !result.empty?, "Expected memory_doctor to return a non-empty string"
       end
-    rescue Valkey::CommandError => e
+    rescue Valkey::CommandError => error
       # Skip if MEMORY command is not available
-      skip("MEMORY DOCTOR not available: #{e.message}") if e.message.include?("MEMORY") || e.message.include?("unknown")
+      if error.message.include?("MEMORY") || error.message.include?("unknown")
+        skip("MEMORY DOCTOR not available: #{error.message}")
+      end
       raise
     end
 
@@ -687,10 +690,10 @@ module Lint
       result = r.memory_malloc_stats
       assert_kind_of String, result
       # Result may be empty or contain allocator statistics
-    rescue Valkey::CommandError => e
+    rescue Valkey::CommandError => error
       # Skip if MEMORY command is not available
-      if e.message.include?("MEMORY") || e.message.include?("unknown")
-        skip("MEMORY MALLOC-STATS not available: #{e.message}")
+      if error.message.include?("MEMORY") || error.message.include?("unknown")
+        skip("MEMORY MALLOC-STATS not available: #{error.message}")
       end
       raise
     end
@@ -699,9 +702,11 @@ module Lint
       # MEMORY PURGE returns "OK"
       result = r.memory_purge
       assert_equal "OK", result
-    rescue Valkey::CommandError => e
+    rescue Valkey::CommandError => error
       # Skip if MEMORY command is not available
-      skip("MEMORY PURGE not available: #{e.message}") if e.message.include?("MEMORY") || e.message.include?("unknown")
+      if error.message.include?("MEMORY") || error.message.include?("unknown")
+        skip("MEMORY PURGE not available: #{error.message}")
+      end
       raise
     end
 
@@ -728,9 +733,11 @@ module Lint
                     !result.empty?
         assert has_stats, "Expected memory_stats to return meaningful statistics"
       end
-    rescue Valkey::CommandError => e
+    rescue Valkey::CommandError => error
       # Skip if MEMORY command is not available
-      skip("MEMORY STATS not available: #{e.message}") if e.message.include?("MEMORY") || e.message.include?("unknown")
+      if error.message.include?("MEMORY") || error.message.include?("unknown")
+        skip("MEMORY STATS not available: #{error.message}")
+      end
       raise
     end
 
@@ -754,9 +761,11 @@ module Lint
 
       # Clean up
       r.del("test:memory:key")
-    rescue Valkey::CommandError => e
+    rescue Valkey::CommandError => error
       # Skip if MEMORY command is not available
-      skip("MEMORY USAGE not available: #{e.message}") if e.message.include?("MEMORY") || e.message.include?("unknown")
+      if error.message.include?("MEMORY") || error.message.include?("unknown")
+        skip("MEMORY USAGE not available: #{error.message}")
+      end
       raise
     end
 
@@ -770,8 +779,10 @@ module Lint
         assert_kind_of Array, cmd_info
         assert cmd_info.size >= 6, "Expected command info to have at least 6 elements"
       end
-    rescue Valkey::CommandError => e
-      skip("COMMAND not available: #{e.message}") if e.message.include?("COMMAND") || e.message.include?("unknown")
+    rescue Valkey::CommandError => error
+      if error.message.include?("COMMAND") || error.message.include?("unknown")
+        skip("COMMAND not available: #{error.message}")
+      end
       raise
     end
 
@@ -780,9 +791,9 @@ module Lint
       result = r.command_count
       assert_kind_of Integer, result
       assert result.positive?, "Expected command count to be positive"
-    rescue Valkey::CommandError => e
-      if e.message.include?("COMMAND") || e.message.include?("unknown")
-        skip("COMMAND COUNT not available: #{e.message}")
+    rescue Valkey::CommandError => error
+      if error.message.include?("COMMAND") || error.message.include?("unknown")
+        skip("COMMAND COUNT not available: #{error.message}")
       end
       raise
     end
@@ -802,8 +813,10 @@ module Lint
         assert_kind_of Hash, doc, "Expected each doc to be a Hash"
         assert doc.key?("summary") || doc.key?("since"), "Expected doc to have summary or since"
       end
-    rescue Valkey::CommandError => e
-      skip("COMMAND DOCS not available: #{e.message}") if e.message.include?("COMMAND") || e.message.include?("unknown")
+    rescue Valkey::CommandError => error
+      if error.message.include?("COMMAND") || error.message.include?("unknown")
+        skip("COMMAND DOCS not available: #{error.message}")
+      end
       raise
     end
 
@@ -827,9 +840,9 @@ module Lint
         assert result.include?("key1"), "Expected MSET to return key name 'key1'"
         assert result.include?("key2"), "Expected MSET to return key name 'key2'"
       end
-    rescue Valkey::CommandError => e
-      if e.message.include?("COMMAND") || e.message.include?("unknown")
-        skip("COMMAND GETKEYS not available: #{e.message}")
+    rescue Valkey::CommandError => error
+      if error.message.include?("COMMAND") || error.message.include?("unknown")
+        skip("COMMAND GETKEYS not available: #{error.message}")
       end
       raise
     end
@@ -848,9 +861,9 @@ module Lint
         assert (entry[0].is_a?(Integer) || entry[0].is_a?(String)), "Expected first element to be Integer or String"
         assert_kind_of Array, entry[1], "Expected second element to be flags (Array)"
       end
-    rescue Valkey::CommandError => e
-      if e.message.include?("COMMAND") || e.message.include?("unknown")
-        skip("COMMAND GETKEYSANDFLAGS not available: #{e.message}")
+    rescue Valkey::CommandError => error
+      if error.message.include?("COMMAND") || error.message.include?("unknown")
+        skip("COMMAND GETKEYSANDFLAGS not available: #{error.message}")
       end
       raise
     end
@@ -871,8 +884,10 @@ module Lint
         assert_kind_of Array, info
         assert info.size >= 6, "Expected command info to have at least 6 elements"
       end
-    rescue Valkey::CommandError => e
-      skip("COMMAND INFO not available: #{e.message}") if e.message.include?("COMMAND") || e.message.include?("unknown")
+    rescue Valkey::CommandError => error
+      if error.message.include?("COMMAND") || error.message.include?("unknown")
+        skip("COMMAND INFO not available: #{error.message}")
+      end
       raise
     end
 
@@ -893,8 +908,10 @@ module Lint
       # Should return read commands
       command_names = result.map(&:upcase)
       assert command_names.include?("GET"), "Expected GET (read command) to be in filtered list"
-    rescue Valkey::CommandError => e
-      skip("COMMAND LIST not available: #{e.message}") if e.message.include?("COMMAND") || e.message.include?("unknown")
+    rescue Valkey::CommandError => error
+      if error.message.include?("COMMAND") || error.message.include?("unknown")
+        skip("COMMAND LIST not available: #{error.message}")
+      end
       raise
     end
 
@@ -911,9 +928,9 @@ module Lint
       info = r.command(:info, "GET")
       assert_kind_of Array, info
       assert_equal 1, info.size
-    rescue Valkey::CommandError => e
-      if e.message.include?("COMMAND") || e.message.include?("unknown")
-        skip("COMMAND dispatcher not available: #{e.message}")
+    rescue Valkey::CommandError => error
+      if error.message.include?("COMMAND") || error.message.include?("unknown")
+        skip("COMMAND dispatcher not available: #{error.message}")
       end
       raise
     end
@@ -924,9 +941,10 @@ module Lint
       # Basic failover
       result = r.failover
       assert_equal "OK", result
-    rescue Valkey::CommandError => e
-      if e.message.include?("FAILOVER") || e.message.include?("unknown") || e.message.include?("replication")
-        skip("FAILOVER not available or replication not configured: #{e.message}")
+    rescue Valkey::CommandError => error
+      if error.message.include?("FAILOVER") || error.message.include?("unknown") ||
+         error.message.include?("replication")
+        skip("FAILOVER not available or replication not configured: #{error.message}")
       end
       raise
     end
@@ -949,9 +967,10 @@ module Lint
       # Abort failover
       result = r.failover(abort: true)
       assert_equal "OK", result
-    rescue Valkey::CommandError => e
-      if e.message.include?("FAILOVER") || e.message.include?("unknown") || e.message.include?("replication")
-        skip("FAILOVER not available or replication not configured: #{e.message}")
+    rescue Valkey::CommandError => error
+      if error.message.include?("FAILOVER") || error.message.include?("unknown") ||
+         error.message.include?("replication")
+        skip("FAILOVER not available or replication not configured: #{error.message}")
       end
       raise
     end
@@ -966,8 +985,10 @@ module Lint
       # Should contain version information
       assert result.include?("Valkey") || result.include?("Redis") || result.include?("ver"),
              "Expected LOLWUT to contain version information"
-    rescue Valkey::CommandError => e
-      skip("LOLWUT not available: #{e.message}") if e.message.include?("LOLWUT") || e.message.include?("unknown")
+    rescue Valkey::CommandError => error
+      if error.message.include?("LOLWUT") || error.message.include?("unknown")
+        skip("LOLWUT not available: #{error.message}")
+      end
       raise
     end
 
@@ -978,8 +999,10 @@ module Lint
       result = r.lolwut(5)
       assert_kind_of String, result
       assert !result.empty?, "Expected LOLWUT to return non-empty string"
-    rescue Valkey::CommandError => e
-      skip("LOLWUT not available: #{e.message}") if e.message.include?("LOLWUT") || e.message.include?("unknown")
+    rescue Valkey::CommandError => error
+      if error.message.include?("LOLWUT") || error.message.include?("unknown")
+        skip("LOLWUT not available: #{error.message}")
+      end
       raise
     end
 
@@ -992,9 +1015,9 @@ module Lint
       # Should return FULLRESYNC or CONTINUE
       assert result.include?("FULLRESYNC") || result.include?("CONTINUE"),
              "Expected PSYNC to return FULLRESYNC or CONTINUE"
-    rescue Valkey::CommandError => e
-      if e.message.include?("PSYNC") || e.message.include?("unknown") || e.message.include?("replication")
-        skip("PSYNC not available or not in replication context: #{e.message}")
+    rescue Valkey::CommandError => error
+      if error.message.include?("PSYNC") || error.message.include?("unknown") || error.message.include?("replication")
+        skip("PSYNC not available or not in replication context: #{error.message}")
       end
       raise
     end
@@ -1005,9 +1028,10 @@ module Lint
       # REPLCONF is used for replication configuration
       result = r.replconf("listening-port", "6380")
       assert_equal "OK", result
-    rescue Valkey::CommandError => e
-      if e.message.include?("REPLCONF") || e.message.include?("unknown") || e.message.include?("replication")
-        skip("REPLCONF not available or not in replication context: #{e.message}")
+    rescue Valkey::CommandError => error
+      if error.message.include?("REPLCONF") || error.message.include?("unknown") ||
+         error.message.include?("replication")
+        skip("REPLCONF not available or not in replication context: #{error.message}")
       end
       raise
     end
@@ -1022,9 +1046,10 @@ module Lint
       # Promote to master
       result = r.replicaof("NO", "ONE")
       assert_equal "OK", result
-    rescue Valkey::CommandError => e
-      if e.message.include?("REPLICAOF") || e.message.include?("unknown") || e.message.include?("replication")
-        skip("REPLICAOF not available: #{e.message}")
+    rescue Valkey::CommandError => error
+      if error.message.include?("REPLICAOF") || error.message.include?("unknown") ||
+         error.message.include?("replication")
+        skip("REPLICAOF not available: #{error.message}")
       end
       raise
     end
@@ -1045,9 +1070,9 @@ module Lint
 
       # Clean up
       r.del("test:restore:key", "test:restore:new")
-    rescue Valkey::CommandError => e
-      if e.message.include?("RESTORE") || e.message.include?("unknown") || e.message.include?("cluster")
-        skip("RESTORE-ASKING not available or not in cluster mode: #{e.message}")
+    rescue Valkey::CommandError => error
+      if error.message.include?("RESTORE") || error.message.include?("unknown") || error.message.include?("cluster")
+        skip("RESTORE-ASKING not available or not in cluster mode: #{error.message}")
       end
       raise
     end
@@ -1074,9 +1099,9 @@ module Lint
 
       # Clean up
       r.del("test:restore:key", "test:restore:existing", "test:restore:ttl")
-    rescue Valkey::CommandError => e
-      if e.message.include?("RESTORE") || e.message.include?("unknown") || e.message.include?("cluster")
-        skip("RESTORE-ASKING not available or not in cluster mode: #{e.message}")
+    rescue Valkey::CommandError => error
+      if error.message.include?("RESTORE") || error.message.include?("unknown") || error.message.include?("cluster")
+        skip("RESTORE-ASKING not available or not in cluster mode: #{error.message}")
       end
       raise
     end
@@ -1106,8 +1131,10 @@ module Lint
         assert_kind_of String, result[3], "Expected replication state to be String"
         assert_kind_of Integer, result[4], "Expected replication offset to be Integer"
       end
-    rescue Valkey::CommandError => e
-      skip("ROLE not available: #{e.message}") if e.message.include?("ROLE") || e.message.include?("unknown")
+    rescue Valkey::CommandError => error
+      if error.message.include?("ROLE") || error.message.include?("unknown")
+        skip("ROLE not available: #{error.message}")
+      end
       raise
     end
 
@@ -1139,9 +1166,9 @@ module Lint
       r.select(1)
       r.del("test:swapdb:key")
       r.select(0)
-    rescue Valkey::CommandError => e
-      if e.message.include?("SWAPDB") || e.message.include?("unknown") || e.message.include?("cluster")
-        skip("SWAPDB not available or not supported in cluster mode: #{e.message}")
+    rescue Valkey::CommandError => error
+      if error.message.include?("SWAPDB") || error.message.include?("unknown") || error.message.include?("cluster")
+        skip("SWAPDB not available or not supported in cluster mode: #{error.message}")
       end
       raise
     end

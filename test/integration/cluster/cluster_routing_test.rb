@@ -166,9 +166,9 @@ class TestClusterRouting < Minitest::Test
     assert_kind_of Hash, result
     assert_operator result.size, :>=, 3
     # Each node's value should be a parsed Hash (not raw string)
-    result.each_value do |v|
-      assert_kind_of Hash, v
-      assert v.key?("tcp_port")
+    result.each_value do |node_reply|
+      assert_kind_of Hash, node_reply
+      assert node_reply.key?("tcp_port")
     end
   end
 
@@ -190,9 +190,9 @@ class TestClusterRouting < Minitest::Test
     result = r.config_get("maxmemory", route: Valkey::Route.all_primaries)
 
     assert_kind_of Hash, result
-    result.each_value do |v|
-      assert_kind_of Hash, v
-      assert v.key?("maxmemory")
+    result.each_value do |node_reply|
+      assert_kind_of Hash, node_reply
+      assert node_reply.key?("maxmemory")
     end
   end
 

@@ -124,8 +124,8 @@ module Lint
       r.del "mystream"
 
       # Add multiple entries
-      10.times do |i|
-        r.xadd("mystream", { "field" => "value#{i}" })
+      10.times do |index|
+        r.xadd("mystream", { "field" => "value#{index}" })
       end
 
       assert_equal 10, r.xlen("mystream")
@@ -140,7 +140,7 @@ module Lint
 
     def test_xtrim_default_trims_small_streams
       r.del "mystream"
-      10.times { |i| r.xadd("mystream", { "n" => i.to_s }) }
+      10.times { |index| r.xadd("mystream", { "n" => index.to_s }) }
 
       # Default form must actually trim on small streams — approximate should
       # default to false so `MAXLEN ~ N` is not silently a no-op below the
@@ -159,7 +159,7 @@ module Lint
 
     def test_xtrim_with_limit
       r.del "mystream"
-      30.times { |i| r.xadd("mystream", { "n" => i.to_s }) }
+      30.times { |index| r.xadd("mystream", { "n" => index.to_s }) }
 
       # Should run without raising; exact removed count is server-dependent
       # under `~` semantics, so only assert on the return type.
@@ -235,10 +235,10 @@ module Lint
 
       r.del "mystream"
       r.del "newstream"
-    rescue Valkey::CommandError => e
-      raise unless e.message.start_with?("CLUSTERDOWN")
+    rescue Valkey::CommandError => error
+      raise unless error.message.start_with?("CLUSTERDOWN")
 
-      skip("Cluster temporarily unavailable after failover: #{e.message}")
+      skip("Cluster temporarily unavailable after failover: #{error.message}")
     end
 
     def test_xgroup_createconsumer

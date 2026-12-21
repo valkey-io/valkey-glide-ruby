@@ -268,37 +268,37 @@ class Valkey
 
       def self.parse_flat(rest, no_content:, with_sort_keys:, with_scores: false)
         documents = []
-        i = 0
-        while i < rest.length
-          key = rest[i]
-          i += 1
+        offset = 0
+        while offset < rest.length
+          key = rest[offset]
+          offset += 1
           score = nil
           if with_scores
-            raise TypeError, "FT.SEARCH reply truncated (missing score)" if i >= rest.length
+            raise TypeError, "FT.SEARCH reply truncated (missing score)" if offset >= rest.length
 
-            score = rest[i]
-            i += 1
+            score = rest[offset]
+            offset += 1
           end
           sort_key = nil
           if with_sort_keys
             # bounds-check every read past the KEY so a truncated reply
             # raises loudly (matching coerce_count) instead of emitting a phantom
             # document with missing pieces.
-            raise TypeError, "FT.SEARCH reply truncated (missing sort key)" if i >= rest.length
+            raise TypeError, "FT.SEARCH reply truncated (missing sort key)" if offset >= rest.length
 
-            sort_key = rest[i]
-            i += 1
+            sort_key = rest[offset]
+            offset += 1
           end
           fields = {}
           unless no_content
-            raise TypeError, "FT.SEARCH reply truncated (missing field payload)" if i >= rest.length
+            raise TypeError, "FT.SEARCH reply truncated (missing field payload)" if offset >= rest.length
 
-            pairs = rest[i]
-            i += 1
+            pairs = rest[offset]
+            offset += 1
             # block-form to_h tolerates an odd-length array (dangling key => nil),
             # unlike bare each_slice(2).to_h which raises, so a malformed reply never
             # escapes ft_search as a non-Valkey error.
-            fields = pairs.each_slice(2).to_h { |k, v| [k, v] } if pairs.is_a?(Array)
+            fields = pairs.each_slice(2).to_h { |field, value| [field, value] } if pairs.is_a?(Array)
           end
           documents << Document.new(key, fields, sort_key, score)
         end

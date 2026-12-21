@@ -173,7 +173,7 @@ class Valkey
       reply.map do |arr|
         first_slot, last_slot = arr[0..1]
         master = { 'ip' => arr[2][0], 'port' => arr[2][1], 'node_id' => arr[2][2] }
-        replicas = arr[3..].map { |r| { 'ip' => r[0], 'port' => r[1], 'node_id' => r[2] } }
+        replicas = arr[3..].map { |replica| { 'ip' => replica[0], 'port' => replica[1], 'node_id' => replica[2] } }
         {
           'start_slot' => first_slot,
           'end_slot' => last_slot,

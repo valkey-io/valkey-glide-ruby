@@ -23,14 +23,14 @@ module ValkeyTests
       assert_equal "OK", client.set(FORK_KEY, "before-fork")
 
       verdict = Helper::Fork.run do
-        error = begin
+        error_description = begin
           client.get(FORK_KEY)
           nil
-        rescue Valkey::InheritedError => e
-          "#{e.class}: #{e.message}"
+        rescue Valkey::InheritedError => error
+          "#{error.class}: #{error.message}"
         end
         client.close # used to abort the child with SIGABRT
-        { error: error, closed: true }
+        { error: error_description, closed: true }
       end
 
       assert_equal :exited, verdict.outcome, verdict.describe

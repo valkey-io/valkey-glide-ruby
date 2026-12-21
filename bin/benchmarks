@@ -21,16 +21,16 @@ operation = lambda { |client|
   client.get("key")
 }
 
-Benchmark.ips do |x|
-  x.config(warmup: 2, time: 5)
+Benchmark.ips do |benchmark|
+  benchmark.config(warmup: 2, time: 5)
 
-  x.report("redis set and get") do
+  benchmark.report("redis set and get") do
     operation.call(redis)
   end
 
-  x.report("valkey set and get") do
+  benchmark.report("valkey set and get") do
     operation.call(valkey)
   end
 
-  x.compare!
+  benchmark.compare!
 end

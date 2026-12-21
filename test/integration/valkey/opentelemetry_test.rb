@@ -277,8 +277,8 @@ module ValkeyTests
       client = ::Valkey.new(host: "localhost", port: 6379)
 
       # Execute multiple commands
-      5.times { |i| client.set("multi_key_#{i}", "value#{i}") }
-      5.times { |i| client.get("multi_key_#{i}") }
+      5.times { |index| client.set("multi_key_#{index}", "value#{index}") }
+      5.times { |index| client.get("multi_key_#{index}") }
       client.ping
       client.del("multi_key_0", "multi_key_1")
 
@@ -346,7 +346,7 @@ module ValkeyTests
       client = ::Valkey.new(host: "localhost", port: 6379)
 
       # Execute many commands - with 100% sampling all should be traced
-      20.times { |i| client.set("sample_key_#{i}", "value") }
+      20.times { |index| client.set("sample_key_#{index}", "value") }
 
       client.close
 
@@ -375,7 +375,7 @@ module ValkeyTests
 
       wait_for_spans(TRACES_FILE, %w[SET], expected_counts: { "SET" => 1 }, timeout: 10.0)
 
-      span = read_spans(TRACES_FILE).find { |s| s["name"] == "SET" }
+      span = read_spans(TRACES_FILE).find { |candidate_span| candidate_span["name"] == "SET" }
       refute_nil span, "expected a SET span to be exported"
       assert_equal trace_id, span["trace_id"]
       assert_equal span_id, span["parent_span_id"]
@@ -405,7 +405,7 @@ module ValkeyTests
 
       wait_for_spans(TRACES_FILE, ["Batch"], expected_counts: { "Batch" => 1 }, timeout: 10.0)
 
-      span = read_spans(TRACES_FILE).find { |s| s["name"] == "Batch" }
+      span = read_spans(TRACES_FILE).find { |candidate_span| candidate_span["name"] == "Batch" }
       refute_nil span, "expected a Batch span to be exported"
       assert_equal trace_id, span["trace_id"]
       assert_equal span_id, span["parent_span_id"]

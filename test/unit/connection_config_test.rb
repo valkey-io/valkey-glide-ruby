@@ -90,9 +90,9 @@ class TestConnectionConfig < Minitest::Test
       captured_json_options(lib_name: input)
     rescue ArgumentError, Valkey::BaseError
       nil # permitted outcomes
-    rescue StandardError => e
-      flunk "lib_name: #{input.class} raised #{e.class}, which is neither " \
-            "ArgumentError nor a Valkey error: #{e.message}"
+    rescue StandardError => error
+      flunk "lib_name: #{input.class} raised #{error.class}, which is neither " \
+            "ArgumentError nor a Valkey error: #{error.message}"
     end
   end
 

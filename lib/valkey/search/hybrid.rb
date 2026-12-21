@@ -121,7 +121,7 @@ class Valkey
       # @raise [ArgumentError] if ef_runtime is set while filter.policy is
       #   HybridFilterPolicy::ADHOC (the server rejects that combination:
       #   "EF_RUNTIME is irrelevant for POLICY ADHOC")
-      def initialize(field, vector, k: nil, ef_runtime: nil, yield_score_as: nil, filter: nil)
+      def initialize(field, vector, k: nil, ef_runtime: nil, yield_score_as: nil, filter: nil) # rubocop:disable Naming/VariableName -- Preserve the Valkey keyword.
         if !ef_runtime.nil? && !filter.nil? && filter.policy == HybridFilterPolicy::ADHOC
           raise ArgumentError,
                 "ef_runtime is not supported with filter.policy: HybridFilterPolicy::ADHOC " \
@@ -130,7 +130,7 @@ class Valkey
 
         @field = field
         @vector = vector
-        @k = k
+        @k = k # rubocop:disable Naming/VariableName -- Preserve the Valkey keyword.
         @ef_runtime = ef_runtime
         @yield_score_as = yield_score_as
         @filter = filter

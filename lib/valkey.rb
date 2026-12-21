@@ -94,9 +94,9 @@ class Valkey
 
     begin
       string = string.encode(Encoding::UTF_8)
-    rescue EncodingError => e
+    rescue EncodingError => error
       raise ArgumentError,
-            "#{field} must be convertible to UTF-8 (#{e.class}: #{e.message})"
+            "#{field} must be convertible to UTF-8 (#{error.class}: #{error.message})"
     end
 
     string.empty? ? nil : string
@@ -553,9 +553,9 @@ class Valkey
                    else
                      Bindings.create_otel_span(command_type)
                    end
-      rescue StandardError => e
+      rescue StandardError => error
         # Log error but continue execution - tracing is non-critical
-        warn "Failed to create OpenTelemetry span: #{e.message}"
+        warn "Failed to create OpenTelemetry span: #{error.message}"
         span_ptr = 0
       end
     end
@@ -602,9 +602,9 @@ class Valkey
       if span_ptr != 0
         begin
           Bindings.drop_otel_span(span_ptr)
-        rescue StandardError => e
+        rescue StandardError => error
           # Log but don't raise - span cleanup errors shouldn't break command execution
-          warn "Failed to drop OpenTelemetry span: #{e.message}"
+          warn "Failed to drop OpenTelemetry span: #{error.message}"
         end
       end
     end
@@ -742,8 +742,8 @@ class Valkey
 
     # Create array of pointers to CmdInfo structs
     cmd_ptrs = FFI::MemoryPointer.new(:pointer, cmds.size)
-    cmds.each_with_index do |cmd, i|
-      cmd_ptrs[i].put_pointer(0, cmd.to_ptr)
+    cmds.each_with_index do |cmd, command_index|
+      cmd_ptrs[command_index].put_pointer(0, cmd.to_ptr)
     end
 
     batch_info = Bindings::BatchInfo.new
@@ -771,8 +771,8 @@ class Valkey
                    else
                      Bindings.create_batch_otel_span
                    end
-      rescue StandardError => e
-        warn "Failed to create OpenTelemetry batch span: #{e.message}"
+      rescue StandardError => error
+        warn "Failed to create OpenTelemetry batch span: #{error.message}"
         span_ptr = 0
       end
     end
@@ -796,8 +796,8 @@ class Valkey
       if span_ptr != 0
         begin
           Bindings.drop_otel_span(span_ptr)
-        rescue StandardError => e
-          warn "Failed to drop OpenTelemetry batch span: #{e.message}"
+        rescue StandardError => error
+          warn "Failed to drop OpenTelemetry batch span: #{error.message}"
         end
       end
     end
@@ -851,7 +851,7 @@ class Valkey
     arg_lens = FFI::MemoryPointer.new(:ulong, command_args.size)
     buffers = []
 
-    command_args.each_with_index do |arg, i|
+    command_args.each_with_index do |arg, argument_index|
       arg = case arg
             when String, Symbol, Integer, Float
               arg.to_s
@@ -861,8 +861,8 @@ class Valkey
 
       buf = FFI::MemoryPointer.from_string(arg)
       buffers << buf # prevent garbage collection
-      arg_ptrs.put_pointer(i * FFI::Pointer.size, buf)
-      arg_lens.put_ulong(i * FFI.type_size(:ulong), arg.bytesize)
+      arg_ptrs.put_pointer(argument_index * FFI::Pointer.size, buf)
+      arg_lens.put_ulong(argument_index * FFI.type_size(:ulong), arg.bytesize)
     end
 
     [arg_ptrs, arg_lens, buffers, command_args]
@@ -874,8 +874,8 @@ class Valkey
   # hiding the error. Any BaseError is skipped, since a server error reply can map
   # to a connection error class (READONLY, MASTERDOWN) as well as a CommandError.
   def apply_reply_blocks(results, blocks)
-    blocks.each_with_index do |block, i|
-      results[i] = block.call(results[i]) if block && !results[i].is_a?(BaseError)
+    blocks.each_with_index do |block, command_index|
+      results[command_index] = block.call(results[command_index]) if block && !results[command_index].is_a?(BaseError)
     end
 
     results
@@ -919,8 +919,8 @@ class Valkey
         count = response_item[:array_value_len].to_i
         return [] if count.zero? || ptr.null?
 
-        count.times.map do |i|
-          item = Bindings::CommandResponse.new(ptr + (i * Bindings::CommandResponse.size))
+        count.times.map do |response_index|
+          item = Bindings::CommandResponse.new(ptr + (response_index * Bindings::CommandResponse.size))
           convert_response.call(item)
         end
       when ResponseType::MAP
@@ -930,8 +930,8 @@ class Valkey
         count = response_item[:array_value_len].to_i
         map = {}
 
-        Array.new(count) do |i|
-          item = Bindings::CommandResponse.new(ptr + (i * Bindings::CommandResponse.size))
+        Array.new(count) do |response_index|
+          item = Bindings::CommandResponse.new(ptr + (response_index * Bindings::CommandResponse.size))
 
           map_key = convert_response.call(Bindings::CommandResponse.new(item[:map_key]))
           map_value = convert_response.call(Bindings::CommandResponse.new(item[:map_value]))
@@ -944,8 +944,8 @@ class Valkey
         ptr = response_item[:sets_value]
         count = response_item[:sets_value_len].to_i
 
-        Array.new(count) do |i|
-          item = Bindings::CommandResponse.new(ptr + (i * Bindings::CommandResponse.size))
+        Array.new(count) do |response_index|
+          item = Bindings::CommandResponse.new(ptr + (response_index * Bindings::CommandResponse.size))
           convert_response.call(item)
         end
       when ResponseType::NULL

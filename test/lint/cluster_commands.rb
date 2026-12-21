@@ -27,9 +27,9 @@ module Lint
       result = r.cluster_myshardid
       assert_instance_of String, result
       assert !result.empty?, "Shard ID should not be empty"
-    rescue Valkey::CommandError => e
+    rescue Valkey::CommandError => error
       # Skip if command not available in this Redis version
-      skip("CLUSTER MYSHARDID not available in this Redis version") if e.message.include?("Unknown subcommand")
+      skip("CLUSTER MYSHARDID not available in this Redis version") if error.message.include?("Unknown subcommand")
     end
 
     def test_cluster_info_on_cluster
@@ -105,9 +105,9 @@ module Lint
       assert first_shard.key?("slots"), "Shard should contain 'slots'"
       assert first_shard.key?("nodes"), "Shard should contain 'nodes'"
       assert_instance_of Hash, first_shard["nodes"].first
-    rescue Valkey::CommandError => e
+    rescue Valkey::CommandError => error
       # Skip if command not available in this Redis version
-      skip("CLUSTER SHARDS not available in this Redis version") if e.message.include?("Unknown subcommand")
+      skip("CLUSTER SHARDS not available in this Redis version") if error.message.include?("Unknown subcommand")
     end
 
     def test_cluster_links
@@ -116,9 +116,9 @@ module Lint
       assert_instance_of Array, result
       # Should have at least one link
       assert result.length >= 1, "Should have at least one link"
-    rescue Valkey::CommandError => e
+    rescue Valkey::CommandError => error
       # Skip if command not available in this Redis version
-      skip("CLUSTER LINKS not available in this Redis version") if e.message.include?("Unknown subcommand")
+      skip("CLUSTER LINKS not available in this Redis version") if error.message.include?("Unknown subcommand")
     end
 
     def test_cluster_replicas_on_cluster
@@ -171,9 +171,9 @@ module Lint
       # Test cluster saveconfig command
       result = r.cluster_saveconfig
       assert_equal "OK", result
-    rescue Valkey::CommandError, Valkey::TimeoutError => e
+    rescue Valkey::CommandError, Valkey::TimeoutError => error
       # May fail in standalone mode, timeout, or if config can't be saved
-      assert true, "Cluster saveconfig correctly failed or timed out: #{e.class}"
+      assert true, "Cluster saveconfig correctly failed or timed out: #{error.class}"
     end
 
     # Additional cluster commands that were missing tests
@@ -236,9 +236,9 @@ module Lint
       # Test cluster replicate command - make current node a replica
       # This will fail in normal operation as we can't replicate to invalid node
       r.cluster_replicate("invalid_master_node_id")
-    rescue Valkey::CommandError => e
+    rescue Valkey::CommandError => error
       # Expected to fail with invalid master node ID
-      assert e.message.include?("ERR") || e.message.include?("Unknown")
+      assert error.message.include?("ERR") || error.message.include?("Unknown")
       pass "Cluster replicate correctly failed with invalid master ID as expected"
     end
 
@@ -321,9 +321,9 @@ module Lint
     def test_cluster_set_config_epoch
       # Test cluster set-config-epoch - should fail in normal cluster operation
       r.cluster_set_config_epoch(999)
-    rescue Valkey::CommandError => e
+    rescue Valkey::CommandError => error
       # Expected to fail in normal cluster operation
-      assert e.message.include?("ERR") || e.message.include?("config")
+      assert error.message.include?("ERR") || error.message.include?("config")
       pass "Cluster set-config-epoch correctly failed as expected"
     end
 
@@ -332,29 +332,29 @@ module Lint
       result = r.cluster_meet("127.0.0.1", 9999)
       # If it succeeds, should return "OK"
       assert_equal "OK", result
-    rescue Valkey::CommandError => e
+    rescue Valkey::CommandError => error
       # If it fails, should be a reasonable cluster-related error
-      assert(e.message.include?("ERR") ||
-             e.message.include?("Invalid") ||
-             e.message.include?("already") ||
-             e.message.include?("meet"))
+      assert(error.message.include?("ERR") ||
+             error.message.include?("Invalid") ||
+             error.message.include?("already") ||
+             error.message.include?("meet"))
     end
 
     def test_cluster_forget_command
       # Test cluster forget command with invalid node ID
       r.cluster_forget("invalid_node_id_that_does_not_exist")
-    rescue Valkey::CommandError => e
+    rescue Valkey::CommandError => error
       # Expected to fail with invalid node ID
-      assert e.message.include?("ERR") || e.message.include?("Unknown")
+      assert error.message.include?("ERR") || error.message.include?("Unknown")
       pass "Cluster forget correctly failed with invalid node ID as expected"
     end
 
     def test_cluster_replicate_command
       # Test cluster replicate command - should fail in normal operation
       r.cluster_replicate("some_master_node_id")
-    rescue Valkey::CommandError => e
+    rescue Valkey::CommandError => error
       # Expected to fail with invalid master node ID
-      assert e.message.include?("ERR") || e.message.include?("Unknown")
+      assert error.message.include?("ERR") || error.message.include?("Unknown")
       pass "Cluster replicate correctly failed with invalid master ID as expected"
     end
 
@@ -376,11 +376,11 @@ module Lint
       node_id = r.cluster_myid
       result = r.cluster_slaves(node_id)
       assert_instance_of Array, result
-    rescue Valkey::CommandError => e
+    rescue Valkey::CommandError => error
       # Expected to fail if node has no slaves or cluster support disabled
-      assert e.message.include?("cluster support disabled") ||
-             e.message.include?("Unknown node") ||
-             e.message.include?("ERR")
+      assert error.message.include?("cluster support disabled") ||
+             error.message.include?("Unknown node") ||
+             error.message.include?("ERR")
     end
   end
 end

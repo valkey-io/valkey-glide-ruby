@@ -66,17 +66,17 @@ class TestForkSafety < Minitest::Test
   def test_connection_in_child_proc_raises_inherited_error
     client = child_proc_client
 
-    error = assert_raises(Valkey::InheritedError) { client.send(:connection!) }
+    inherited_error = assert_raises(Valkey::InheritedError) { client.send(:connection!) }
 
     assert_equal "Cannot use a client created before fork(). " \
-                 "Create a new client in the child process.", error.message
+                 "Create a new client in the child process.", inherited_error.message
 
     # Asserted through a real rescue clause, not `assert_kind_of`: the class
     # hierarchy is true with no guard implemented, a caught raise is not.
     caught = begin
       client.send(:connection!)
-    rescue Valkey::BaseConnectionError => e
-      e
+    rescue Valkey::BaseConnectionError => error
+      error
     end
 
     assert_instance_of Valkey::InheritedError, caught

@@ -41,7 +41,7 @@ module ValkeyTests
       client = _new_client
       client.close
 
-      error = assert_raises(Valkey::ConnectionError) { client.pipelined { |p| p.get("foo") } }
+      error = assert_raises(Valkey::ConnectionError) { client.pipelined { |pipeline| pipeline.get("foo") } }
       assert_match(/the client is closed/, error.message)
     end
 
@@ -53,7 +53,7 @@ module ValkeyTests
       client = _new_client
       client.close
 
-      error = assert_raises(Valkey::ConnectionError) { client.multi { |m| m.get("foo") } }
+      error = assert_raises(Valkey::ConnectionError) { client.multi { |transaction| transaction.get("foo") } }
       assert_match(/the client is closed/, error.message)
     end
 
@@ -148,9 +148,9 @@ module ValkeyTests
       key = "lifecycle:race"
 
       [
-        ->(c) { c.pipelined { |p| p.get(key) } },
-        ->(c) { c.eval("return 1") },
-        ->(c) { c.get(key) }
+        ->(connection) { connection.pipelined { |pipeline| pipeline.get(key) } },
+        ->(connection) { connection.eval("return 1") },
+        ->(connection) { connection.get(key) }
       ].each do |operation|
         client = _new_client
         client.set(key, "v")
@@ -160,8 +160,8 @@ module ValkeyTests
           200.times { operation.call(client) }
         rescue Valkey::BaseError
           nil # expected once the client is closed mid-flight
-        rescue StandardError => e
-          unexpected = e
+        rescue StandardError => error
+          unexpected = error
         end
 
         sleep 0.02
@@ -186,8 +186,8 @@ module ValkeyTests
       previous = Signal.trap("USR2") do
         client.close
         outcome = :closed
-      rescue StandardError => e
-        outcome = e
+      rescue StandardError => error
+        outcome = error
       end
 
       # signalling ourselves runs the handler before Process.kill returns
@@ -196,8 +196,8 @@ module ValkeyTests
       assert_equal :closed, outcome, "close raised in trap context: #{outcome.inspect}"
 
       # and the client is left properly closed, not half torn down
-      error = assert_raises(Valkey::ConnectionError) { client.get("foo") }
-      assert_match(/the client is closed/, error.message)
+      closed_error = assert_raises(Valkey::ConnectionError) { client.get("foo") }
+      assert_match(/the client is closed/, closed_error.message)
     ensure
       # minitest runs the whole suite in one process and USR2's default
       # disposition terminates it, so the handler must not outlive this test

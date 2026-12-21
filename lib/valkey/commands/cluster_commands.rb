@@ -138,7 +138,7 @@ class Valkey
       def cluster_info
         send_command(RequestType::CLUSTER_INFO, []) do |reply|
           if reply.is_a?(Hash)
-            reply.transform_values { |v| Utils::HashifyInfo.call(v) }
+            reply.transform_values { |node_reply| Utils::HashifyInfo.call(node_reply) }
           else
             Utils::HashifyInfo.call(reply)
           end
@@ -191,7 +191,7 @@ class Valkey
       def cluster_nodes
         send_command(RequestType::CLUSTER_NODES, []) do |reply|
           if reply.is_a?(Hash)
-            reply.transform_values { |v| Utils::HashifyClusterNodes.call(v) }
+            reply.transform_values { |node_reply| Utils::HashifyClusterNodes.call(node_reply) }
           else
             Utils::HashifyClusterNodes.call(reply)
           end
