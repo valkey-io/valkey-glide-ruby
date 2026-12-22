@@ -90,7 +90,7 @@ jobs:
           submodules: recursive
 
       - name: Install Rust (pinned)
-        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
         with:
           toolchain: "1.98.0"
           targets: ${{ matrix.host.TARGET }}
@@ -178,7 +178,7 @@ jobs:
           submodules: recursive
 
       - name: Set up Ruby
-        uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
+        uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
         with:
           ruby-version: "3.3"
           rubygems: "3.7.2" # `gem push --attestation` needs RubyGems >= 3.6; Ruby 3.3 ships 3.5
@@ -318,7 +318,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up Ruby
-        uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
+        uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
         with:
           ruby-version: "3.3"
           bundler-cache: false  # We'll install gems manually
@@ -413,3 +413,65 @@ jobs:
         run: |
           rm -rf lib/
           ruby test/smoke_test.rb
+
+  run-benchmark:
+    name: resp-bench (${{ matrix.mode }})
+    needs: [set-release-version, build-and-publish-gem, test-gem, test-gem-musl]
+    # Only run on RC1 and final release. Otherwise, run manually.
+    if: >-
+      needs.build-and-publish-gem.outputs.published == 'true' &&
+      (endsWith(needs.set-release-version.outputs.RELEASE_VERSION, '-rc1') ||
+       !contains(needs.set-release-version.outputs.RELEASE_VERSION, '-rc'))
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [performance, stability]
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/resp-bench.yml
+    with:
+      version: ${{ needs.set-release-version.outputs.RELEASE_VERSION }}
+      mode: ${{ matrix.mode }}
+    secrets:
+      RESP_BENCH_ROLE_ARN: ${{ secrets.RESP_BENCH_ROLE_ARN }}
+      RESP_BENCH_REGION: ${{ secrets.RESP_BENCH_REGION }}
+      RESP_BENCH_FUNCTION: ${{ secrets.RESP_BENCH_FUNCTION }}
+
+  polyglot:
+    name: Start Ruby Polyglot
+    needs: [set-release-version, build-and-publish-gem, test-gem, test-gem-musl]
+    if: >-
+      needs.build-and-publish-gem.outputs.published == 'true' &&
+      github.ref == format('refs/tags/v{0}', needs.set-release-version.outputs.RELEASE_VERSION) &&
+      (endsWith(github.ref_name, '-rc1') ||
+       (github.event_name == 'workflow_dispatch' && contains(github.ref_name, '-rc')))
+    permissions:
+      id-token: write
+    uses: ./.github/workflows/polyglot.yml
+    with:
+      tag: ${{ github.ref_name }}
+      start_tests: true
+    secrets:
+      POLYGLOT_ROLE_ARN: ${{ secrets.POLYGLOT_ROLE_ARN }}
+      INTERNAL_TESTS_REGION: ${{ secrets.INTERNAL_TESTS_REGION }}
+      POLYGLOT_FUNCTION_NAME: ${{ secrets.POLYGLOT_FUNCTION_NAME }}
+
+  appsec:
+    name: Start AppSec review
+    needs: [set-release-version, build-and-publish-gem, test-gem, test-gem-musl]
+    if: >-
+      needs.build-and-publish-gem.outputs.published == 'true' &&
+      github.ref == format('refs/tags/v{0}', needs.set-release-version.outputs.RELEASE_VERSION) &&
+      (endsWith(github.ref_name, '-rc1') ||
+       (github.event_name == 'workflow_dispatch' && contains(github.ref_name, '-rc')))
+    permissions:
+      id-token: write
+    uses: ./.github/workflows/appsec.yml
+    with:
+      mode: swarm
+      dry_run: false
+    secrets:
+      APPSEC_ROLE_ARN: ${{ secrets.APPSEC_ROLE_ARN }}
+      INTERNAL_TESTS_REGION: ${{ secrets.INTERNAL_TESTS_REGION }}
+      APPSEC_FUNCTION_NAME: ${{ secrets.APPSEC_FUNCTION_NAME }}

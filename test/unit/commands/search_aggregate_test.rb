@@ -110,6 +110,24 @@ class TestSearchAggregate < Minitest::Test
                  S::Reducer.random_sample("@score", 5).to_args
   end
 
+  def test_reducer_count_distinctish
+    assert_equal ["REDUCE", "COUNT_DISTINCTISH", 1, "@user", "AS", "approx_users"],
+                 S::Reducer.count_distinctish("@user", as: "approx_users").to_args
+  end
+
+  def test_reducer_count_distinctish_without_alias
+    assert_equal ["REDUCE", "COUNT_DISTINCTISH", 1, "@user"], S::Reducer.count_distinctish("@user").to_args
+  end
+
+  def test_reducer_quantile
+    assert_equal ["REDUCE", "QUANTILE", 2, "@latency", "0.95", "AS", "p95"],
+                 S::Reducer.quantile("@latency", 0.95, as: "p95").to_args
+  end
+
+  def test_reducer_quantile_without_alias_and_integer_bound
+    assert_equal ["REDUCE", "QUANTILE", 2, "@latency", "1"], S::Reducer.quantile("@latency", 1).to_args
+  end
+
   # ---- GroupBy clause ----
 
   def test_group_by_with_reducers

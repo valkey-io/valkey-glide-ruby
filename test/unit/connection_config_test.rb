@@ -314,6 +314,35 @@ class TestConnectionConfig < Minitest::Test
     assert_match(/periodic_checks must contain :manual_interval or :disabled/, error.message)
   end
 
+  def test_pubsub_reconciliation_interval_ms
+    interval_ms = 500
+    json_options = captured_json_options(pubsub_reconciliation_interval_ms: interval_ms)
+
+    assert_equal interval_ms, json_options.fetch("pubsub_reconciliation_interval_ms")
+  end
+
+  def test_pubsub_reconciliation_interval_ms_omitted_when_not_provided
+    refute captured_json_options.key?("pubsub_reconciliation_interval_ms")
+  end
+
+  def test_pubsub_reconciliation_interval_ms_rejects_invalid_values
+    max_interval_ms = 0xFFFF_FFFF
+    [nil, 0, -1, 1.5, "500", max_interval_ms + 1].each do |interval|
+      error = assert_raises(ArgumentError, "interval: #{interval.inspect}") do
+        captured_json_options(pubsub_reconciliation_interval_ms: interval)
+      end
+      assert_match(/pubsub_reconciliation_interval_ms must be a positive 32-bit integer/, error.message)
+    end
+  end
+
+  def test_pubsub_reconciliation_interval_ms_accepts_bounds
+    max_interval_ms = 0xFFFF_FFFF
+    [1, max_interval_ms].each do |interval_ms|
+      json_options = captured_json_options(pubsub_reconciliation_interval_ms: interval_ms)
+      assert_equal interval_ms, json_options.fetch("pubsub_reconciliation_interval_ms")
+    end
+  end
+
   def test_protocol_omitted_when_not_provided
     refute captured_json_options.key?("protocol")
   end

@@ -26,8 +26,8 @@ class Valkey
     DATA_TYPES = { hash: "HASH", json: "JSON" }.freeze
     # VECTOR field DISTANCE_METRIC values ({VectorField}).
     DISTANCE_METRICS = { l2: "L2", ip: "IP", cosine: "COSINE" }.freeze
-    # VECTOR field element types: FLOAT32 plus the valkey-search 1.3.0
-    # half-precision types FLOAT16 (IEEE 754 half precision) and BFLOAT16
+    # VECTOR field element types: FLOAT32 plus the half-precision
+    # types FLOAT16 (IEEE 754 half precision) and BFLOAT16
     # (truncated IEEE 754 single precision). Packing is the caller's
     # responsibility -- GLIDE does not convert vector bytes between types.
     # The engine may refuse to create or load a BFLOAT16 index on a host

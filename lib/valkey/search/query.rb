@@ -45,7 +45,7 @@ class Valkey
       #   rejects a bare COUNT token outright — and is mutually exclusive
       #   with `limit`.
       # @param [Boolean] with_scores - augments the output with each
-      #   document's relevance score (valkey-search 1.3.0, emits WITHSCORES)
+      #   document's relevance score (emits WITHSCORES)
       #
       # @raise [ArgumentError] if count and limit are both set
       def initialize(limit: nil, return_fields: nil, params: nil, sort_by: nil,

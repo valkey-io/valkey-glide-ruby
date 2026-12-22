@@ -165,7 +165,8 @@ class Valkey
         :request_type, :int,  # Assuming RequestType is repr(C) enum
         :args, :pointer,      # *const *const u8 (pointer to array of pointers to args)
         :arg_count, :ulong,   # usize (number of arguments)
-        :args_len, :pointer   # *const usize (pointer to array of argument lengths)
+        :args_len, :pointer,  # *const usize (pointer to array of argument lengths)
+        :route_info, :pointer # *const RouteInfo (per-command route; NULL for none)
       )
     end
 
@@ -407,6 +408,40 @@ class Valkey
 
     attach_function :drop_otel_span, [
       :uint64 # span_ptr to close
+    ], :void
+
+    # Mirrors Rust's `Level` enum (valkey-glide/ffi/src/lib.rs)
+    LogLevel = enum(
+      :error, 0,
+      :warn,
+      :info,
+      :debug,
+      :trace,
+      :off
+    )
+
+    # Mirrors Rust's `LogResult`; every non-null instance must be released with `free_log_result`.
+    class LogResult < FFI::Struct
+      layout(
+        :log_error, :pointer, # char* (NULL on success)
+        :level, LogLevel
+      )
+    end
+
+    # The native symbol is `init`; the Ruby name is specific to avoid ambiguity on Bindings.
+    attach_function :logger_init, :init, [
+      :pointer, # const Level* (NULL selects the backend default)
+      :pointer  # const char* file name (NULL logs to the console)
+    ], :pointer, blocking: true # returns *mut LogResult; file appenders can block
+
+    attach_function :glide_log, [
+      LogLevel, # level
+      :pointer, # const char* identifier
+      :pointer  # const char* message
+    ], :pointer, blocking: true # returns *mut LogResult; console and file writes can block
+
+    attach_function :free_log_result, [
+      :pointer # *mut LogResult (NULL is accepted)
     ], :void
 
     # Statistics function
