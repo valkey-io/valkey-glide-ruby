@@ -28,6 +28,7 @@ YARD_PUBLIC_API_FILES = %w[
   lib/valkey/commands/string_commands.rb
   lib/valkey/commands/transaction_commands.rb
   lib/valkey/commands/vector_search_commands.rb
+  lib/valkey/logger.rb
   lib/valkey/pubsub/pubsub_message.rb
   lib/valkey/pubsub/pubsub_state.rb
   lib/valkey/search.rb

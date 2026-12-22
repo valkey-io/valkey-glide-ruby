@@ -67,4 +67,5 @@ Metrics/ModuleLength:
     - 'lib/valkey/commands/*.rb'
     - 'lib/valkey/bindings.rb'
     - 'lib/valkey/opentelemetry.rb'
+    - 'lib/valkey/logger.rb'
     - 'test/**/*.rb'

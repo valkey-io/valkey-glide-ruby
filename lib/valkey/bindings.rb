@@ -410,6 +410,40 @@ class Valkey
       :uint64 # span_ptr to close
     ], :void
 
+    # Mirrors Rust's `Level` enum (valkey-glide/ffi/src/lib.rs)
+    LogLevel = enum(
+      :error, 0,
+      :warn,
+      :info,
+      :debug,
+      :trace,
+      :off
+    )
+
+    # Mirrors Rust's `LogResult`; every non-null instance must be released with `free_log_result`.
+    class LogResult < FFI::Struct
+      layout(
+        :log_error, :pointer, # char* (NULL on success)
+        :level, LogLevel
+      )
+    end
+
+    # The native symbol is `init`; the Ruby name is specific to avoid ambiguity on Bindings.
+    attach_function :logger_init, :init, [
+      :pointer, # const Level* (NULL selects the backend default)
+      :pointer  # const char* file name (NULL logs to the console)
+    ], :pointer, blocking: true # returns *mut LogResult; file appenders can block
+
+    attach_function :glide_log, [
+      LogLevel, # level
+      :pointer, # const char* identifier
+      :pointer  # const char* message
+    ], :pointer, blocking: true # returns *mut LogResult; console and file writes can block
+
+    attach_function :free_log_result, [
+      :pointer # *mut LogResult (NULL is accepted)
+    ], :void
+
     # Statistics function
     attach_function :get_statistics, [], Statistics.by_value # returns statistics by value
   end
