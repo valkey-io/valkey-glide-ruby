@@ -91,7 +91,7 @@ class Valkey
         Could not find libglide_ffi native library for platform: #{platform_dir}
 
         Searched in:
-        #{lib_paths.map { |p| "  - #{p}" }.join("\n")}
+        #{lib_paths.map { |library_path| "  - #{library_path}" }.join("\n")}
 
         To build from source:
           1. Initialize the submodule: git submodule update --init --recursive

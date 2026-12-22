@@ -61,7 +61,7 @@ class Valkey
     def self.params_to_args(params, params_keyword: "PARAMS")
       return [] if params.nil? || params.empty?
 
-      flat = params.flat_map { |k, v| [k.to_s, v] }
+      flat = params.flat_map { |key, value| [key.to_s, value] }
       [params_keyword, flat.length, *flat]
     end
 

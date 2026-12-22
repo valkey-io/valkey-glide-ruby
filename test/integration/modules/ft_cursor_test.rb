@@ -5,7 +5,7 @@ require "test_helper"
 module FtCursorTests
   def test_aggregate_typed_cursor_paged_to_exhaustion
     @client.ft_create(@index, [Valkey::Search::NumericField.new("n")], on: :hash, prefixes: [@prefix])
-    (1..20).each { |i| @client.hset("#{@prefix}d#{i}", "n", i.to_s) }
+    (1..20).each { |document_number| @client.hset("#{@prefix}d#{document_number}", "n", document_number.to_s) }
     poll_until_indexed(@client, @index, 20)
 
     seen = Set.new
@@ -28,7 +28,7 @@ module FtCursorTests
 
   def test_aggregate_typed_cursor_del_and_errors
     @client.ft_create(@index, [Valkey::Search::NumericField.new("n")], on: :hash, prefixes: [@prefix])
-    (1..5).each { |i| @client.hset("#{@prefix}d#{i}", "n", i.to_s) }
+    (1..5).each { |document_number| @client.hset("#{@prefix}d#{document_number}", "n", document_number.to_s) }
     poll_until_indexed(@client, @index, 5)
 
     _rows, cursor_id = @client.ft_aggregate(@index, "*", load: ["n"],
@@ -54,7 +54,7 @@ class FtCursorClusterTest < Helper::SearchModuleClusterCase
 
   def test_cursor_commands_use_index_primary_with_prefer_replica_client
     @client.ft_create(@index, [Valkey::Search::NumericField.new("n")], on: :hash, prefixes: [@prefix])
-    (1..20).each { |i| @client.hset("#{@prefix}d#{i}", "n", i.to_s) }
+    (1..20).each { |document_number| @client.hset("#{@prefix}d#{document_number}", "n", document_number.to_s) }
     poll_until_indexed(@client, @index, 20)
 
     # glide-core opens no connection to a replica a node still reports as "loading" (initial sync)

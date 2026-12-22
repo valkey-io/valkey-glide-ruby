@@ -123,8 +123,8 @@ module Helper
     def delete_acl_user(username)
       client = _new_client
       client.acl("DELUSER", username)
-    rescue Valkey::BaseError => e
-      warn "[auth-helper] could not delete ACL user `#{username}`: #{e.class}: #{e.message}"
+    rescue Valkey::BaseError => error
+      warn "[auth-helper] could not delete ACL user `#{username}`: #{error.class}: #{error.message}"
     ensure
       client&.close
     end
@@ -141,8 +141,8 @@ module Helper
     def restore_default_user_nopass(password = AUTH_TEST_PASSWORD)
       client = _new_client(password: password)
       client.acl("SETUSER", "default", "nopass")
-    rescue Valkey::BaseError => e
-      warn "[auth-helper] could not reset `default` user to nopass: #{e.class}: #{e.message}"
+    rescue Valkey::BaseError => error
+      warn "[auth-helper] could not reset `default` user to nopass: #{error.class}: #{error.message}"
     ensure
       client&.close
     end

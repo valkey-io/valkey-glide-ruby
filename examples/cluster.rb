@@ -10,7 +10,7 @@ require "valkey"
 base_port = Integer(ENV.fetch("VALKEY_CLUSTER_PORT", 7000))
 host = ENV.fetch("VALKEY_HOST", "127.0.0.1")
 
-nodes = 6.times.map { |i| { host: host, port: base_port + i } }
+nodes = 6.times.map { |index| { host: host, port: base_port + index } }
 
 client = Valkey.new(nodes: nodes, cluster_mode: true)
 

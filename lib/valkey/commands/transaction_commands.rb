@@ -121,10 +121,10 @@ class Valkey
         if block_given?
           begin
             yield(self)
-          rescue StandardError => e
+          rescue StandardError => error
             # A transport failure leaves nothing to unwatch, but a server error
             # reply (e.g. MASTERDOWN) keeps the connection, and its WATCH, open.
-            unwatch unless e.is_a?(ConnectionError) && !e.is_a?(ServerReply)
+            unwatch unless error.is_a?(ConnectionError) && !error.is_a?(ServerReply)
             raise
           end
         else
@@ -160,10 +160,10 @@ class Valkey
               result = send_command(RequestType::EXEC)
               # If EXEC returns an error object (from array), it's already handled
               result.is_a?(Array) ? reconvert_queued_replies(result, queued_commands) : result
-            rescue CommandError, ServerReply => e
+            rescue CommandError, ServerReply => error
               # If EXEC itself raises an error (like when transaction is aborted),
               # return an array with the error to match expected behavior in tests
-              [e]
+              [error]
             end
           ensure
             @in_multi = false
@@ -235,13 +235,13 @@ class Valkey
       def reconvert_queued_replies(result, queued_commands)
         return result unless result.size == queued_commands.size
 
-        result.each_with_index.map do |value, i|
+        result.each_with_index.map do |value, index|
           # Leave an inline error slot alone - Boolify would otherwise
           # coerce it to `true` (mirrors the same guard in
           # Valkey#send_batch_commands).
           next value if value.is_a?(BaseError)
 
-          command_type, _args, block = queued_commands[i]
+          command_type, _args, block = queued_commands[index]
           if block
             block.call(value)
           elsif BOOLEAN_REQUEST_TYPES.include?(command_type)

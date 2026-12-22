@@ -16,7 +16,7 @@ client.get("stats_demo")
 stats = client.get_statistics
 
 puts "Client statistics:"
-stats.each { |k, v| puts "  #{k}: #{v}" }
+stats.each { |key, value| puts "  #{key}: #{value}" }
 
 client.del("stats_demo")
 client.close

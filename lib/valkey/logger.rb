@@ -203,8 +203,8 @@ class Valkey
         result_pointer = Bindings.glide_log(level, c_string(utf8_text(identifier)), c_string(text))
         failure = emission_failure(result_pointer)
         report_failure(failure) if failure
-      rescue StandardError => e
-        report_failure("#{e.class}: #{e.message}")
+      rescue StandardError => error
+        report_failure("#{error.class}: #{error.message}")
       end
 
       def utf8_text(value)

@@ -192,7 +192,7 @@ module Lint
 
       fields = r.hrandfield("foo", 2)
       assert_equal 2, fields.size
-      assert(fields.all? { |f| %w[f1 f2 f3].include?(f) })
+      assert(fields.all? { |returned_field| %w[f1 f2 f3].include?(returned_field) })
     end
 
     def test_hrandfield_with_withvalues
@@ -267,7 +267,7 @@ module Lint
       end
 
       assert results.size >= 3
-      assert(results.any? { |f, v| f == "f1" && v == "s1" })
+      assert(results.any? { |returned_field, returned_value| returned_field == "f1" && returned_value == "s1" })
     end
 
     def test_hsetex

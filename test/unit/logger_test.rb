@@ -98,8 +98,8 @@ class TestLogger < Minitest::Test
 
   def raised_error(message)
     raise message
-  rescue RuntimeError => e
-    e
+  rescue RuntimeError => error
+    error
   end
 
   # Asserts one emission without warnings and returns its text, as assert_raises returns the error.

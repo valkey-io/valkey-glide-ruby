@@ -21,7 +21,7 @@ results = client.pipelined do |pipe|
 end
 
 puts "Pipeline results:"
-results.each_with_index { |r, i| puts "  [#{i}] #{r.inspect}" }
+results.each_with_index { |result, index| puts "  [#{index}] #{result.inspect}" }
 
 client.del("pipe_key", "pipe_counter")
 client.close

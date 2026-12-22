@@ -754,7 +754,7 @@ module Lint
 
       members = r.zrandmember("key1", 2)
       assert_equal 2, members.length
-      members.each { |m| assert_includes %w[a b c], m }
+      members.each { |member| assert_includes %w[a b c], member }
     end
 
     def test_zrandmember_with_scores

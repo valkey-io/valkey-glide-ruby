@@ -71,7 +71,7 @@ class TestPubSubCommandsUnit < Minitest::Test
   end
 
   def test_get_pubsub_message_returns_messages_in_delivery_order
-    3.times { |i| deliver(message: "m#{i}", channel: "news") }
+    3.times { |index| deliver(message: "m#{index}", channel: "news") }
 
     received = 3.times.map { @pubsub.get_pubsub_message.message }
 

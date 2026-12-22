@@ -181,7 +181,7 @@ class TestSearchQuery < Minitest::Test
     assert_equal 2, result.total_results
     keys = result.documents.map(&:key).sort
     assert_equal ["doc:1", "doc:2"], keys
-    doc1 = result.documents.find { |d| d.key == "doc:1" }
+    doc1 = result.documents.find { |document| document.key == "doc:1" }
     assert_equal({ "title" => "Hello" }, doc1.fields)
   end
 
@@ -372,8 +372,8 @@ class TestSearchQuery < Minitest::Test
     raw = [2, { "doc:1" => ["1.5", { "title" => "hello" }], "doc:2" => ["0.75", { "title" => "world" }] }]
     result = Valkey::Search::SearchResult.from_raw(raw, with_scores: true)
     assert_equal 2, result.total_results
-    doc1 = result.documents.find { |d| d.key == "doc:1" }
-    doc2 = result.documents.find { |d| d.key == "doc:2" }
+    doc1 = result.documents.find { |document| document.key == "doc:1" }
+    doc2 = result.documents.find { |document| document.key == "doc:2" }
     assert_in_delta 1.5, doc1.score.to_f
     assert_equal({ "title" => "hello" }, doc1.fields)
     assert_nil doc1.sort_key

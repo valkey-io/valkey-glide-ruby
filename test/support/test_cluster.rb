@@ -88,7 +88,7 @@ class Valkey
         *(cluster_mode ? ["--cluster-mode"] : []),
         "-n", shard_count.to_s,
         "-r", replica_count.to_s,
-        *load_module&.flat_map { |m| ["--load-module", m] }
+        *load_module&.flat_map { |module_path| ["--load-module", module_path] }
       ]
     end
 

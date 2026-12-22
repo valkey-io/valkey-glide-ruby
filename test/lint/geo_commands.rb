@@ -14,9 +14,9 @@ module Lint
       assert_equal 2, positions.length
 
       expected = [[13.361389, 38.115556], [15.087269, 37.502669]]
-      positions.each_with_index do |pos, i|
-        pos.each_with_index do |coord, j|
-          assert_in_delta expected[i][j], coord, 0.00001
+      positions.each_with_index do |pos, position_index|
+        pos.each_with_index do |coord, coordinate_index|
+          assert_in_delta expected[position_index][coordinate_index], coord, 0.00001
         end
       end
     end

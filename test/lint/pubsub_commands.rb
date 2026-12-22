@@ -55,8 +55,8 @@ module Lint
       channels.each { |channel| assert_kind_of String, channel }
     rescue Valkey::TimeoutError
       skip("Shard channel command timed out - cluster may be initializing")
-    rescue Valkey::CommandError => e
-      skip("Shard channels not supported") if e.message.include?("unknown command")
+    rescue Valkey::CommandError => error
+      skip("Shard channels not supported") if error.message.include?("unknown command")
       raise
     end
 
@@ -71,8 +71,8 @@ module Lint
       channels.each { |channel| assert_kind_of String, channel }
     rescue Valkey::TimeoutError
       skip("Shard channel command timed out - cluster may be initializing")
-    rescue Valkey::CommandError => e
-      skip("Shard channels not supported") if e.message.include?("unknown command")
+    rescue Valkey::CommandError => error
+      skip("Shard channels not supported") if error.message.include?("unknown command")
       raise
     end
 
@@ -85,8 +85,8 @@ module Lint
       assert_numsub({ "lint_shard_chan1" => 0, "lint_shard_chan2" => 0 }, result)
     rescue Valkey::TimeoutError
       skip("Shard channel command timed out - cluster may be initializing")
-    rescue Valkey::CommandError => e
-      skip("Shard channels not supported") if e.message.include?("unknown command")
+    rescue Valkey::CommandError => error
+      skip("Shard channels not supported") if error.message.include?("unknown command")
       raise
     end
 

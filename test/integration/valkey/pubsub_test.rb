@@ -535,7 +535,7 @@ module ValkeyTests
 
       # Same hash tag keeps both channels in one slot, so a single ssubscribe
       # call is routed to one node and both land in the actual subscriptions.
-      channels = Array.new(2) { |i| unique_channel("{shardtag}-#{i}") }
+      channels = Array.new(2) { |index| unique_channel("{shardtag}-#{index}") }
 
       with_client do |subscriber|
         subscriber.ssubscribe(*channels)
@@ -624,7 +624,7 @@ module ValkeyTests
       with_client do |subscriber|
         subscriber.ssubscribe(channel)
 
-        counts = r.pipelined { |p| p.publish(channel, "piped", sharded: true) }
+        counts = r.pipelined { |pipeline| pipeline.publish(channel, "piped", sharded: true) }
 
         assert_equal [1], counts
         assert_equal "piped", wait_for_message(subscriber).message

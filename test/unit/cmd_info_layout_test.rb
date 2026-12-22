@@ -26,8 +26,8 @@ class TestCmdInfoLayoutUnit < Minitest::Test
 
     Valkey::Bindings.stub(:batch, lambda { |_conn, _index, batch_info, *|
       cmd_ptrs = batch_info[:cmds]
-      batch_info[:cmd_count].times do |i|
-        route_infos << Valkey::Bindings::CmdInfo.new(cmd_ptrs.get_pointer(i * FFI.type_size(:pointer)))[:route_info]
+      batch_info[:cmd_count].times do |index|
+        route_infos << Valkey::Bindings::CmdInfo.new(cmd_ptrs.get_pointer(index * FFI.type_size(:pointer)))[:route_info]
       end
       raise BatchReached
     }) do

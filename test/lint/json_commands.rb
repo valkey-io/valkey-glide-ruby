@@ -14,8 +14,8 @@ module Lint
       begin
         r.json_set("test:json:check", "$", '{"test":1}')
         r.json_del("test:json:check")
-      rescue Valkey::CommandError => e
-        @json_not_available = if e.message.include?("unknown command") || e.message.include?("ERR unknown")
+      rescue Valkey::CommandError => error
+        @json_not_available = if error.message.include?("unknown command") || error.message.include?("ERR unknown")
                                 # JSON module genuinely not available, try loading it
                                 !try_load_json_module
                               else
@@ -287,10 +287,10 @@ module Lint
       r.json_set("test:json:check", "$", '{"test":1}')
       r.json_del("test:json:check")
       true
-    rescue Valkey::CommandError => e
-      raise unless e.message.include?("unknown command") || e.message.include?("No such file") ||
-                   e.message.include?("MODULE command not allowed") || e.message.include?("cannot open") ||
-                   e.message.include?("Error loading the extension")
+    rescue Valkey::CommandError => error
+      raise unless error.message.include?("unknown command") || error.message.include?("No such file") ||
+                   error.message.include?("MODULE command not allowed") || error.message.include?("cannot open") ||
+                   error.message.include?("Error loading the extension")
 
       false
     end

@@ -29,7 +29,7 @@ module FtCreateTests
       prefix = "#{@prefix}#{vtype.downcase}:"
       @client.ft_create(index, [Valkey::Search::VectorField.flat("vec", dim: 2, metric: :l2, type: vtype)],
                         on: :hash, prefixes: [prefix])
-      encode = ->(values) { values.map { |v| pack_one.call(v) }.join }
+      encode = ->(values) { values.map { |value| pack_one.call(value) }.join }
       { "0" => [0.0, 0.0], "1" => [1.0, 0.0], "2" => [2.0, 0.0] }.each do |suffix, coords|
         @client.hset("#{prefix}#{suffix}", "vec", encode.call(coords))
       end
@@ -79,7 +79,7 @@ module FtCreateTests
     result = @client.ft_search(@index, "hello", with_scores: true)
     assert_equal 2, result.total_results
     assert_equal "#{@prefix}high", result.documents.first.key
-    by_key = result.documents.to_h { |d| [d.key, d.score.to_f] }
+    by_key = result.documents.to_h { |document| [document.key, document.score.to_f] }
     assert_operator by_key["#{@prefix}high"], :>, by_key["#{@prefix}low"]
   end
 end
@@ -104,7 +104,7 @@ class FtCreateClusterTest < Helper::SearchModuleClusterCase
       assert_includes list, index, "ft_create did not reach primary #{primary['ip']}:#{primary['port']}"
     end
 
-    key_names = (0...30).map { |i| "#{index}:doc#{i}" }
+    key_names = (0...30).map { |document_number| "#{index}:doc#{document_number}" }
     key_names.each { |key| @client.hset(key, "title", "doc") }
     keys_by_shard = key_names.group_by { |key| shard_for_key(shards, key) }
     assert_operator keys_by_shard.length, :>=, 2, "fixture bug: all keys hashed to one shard"

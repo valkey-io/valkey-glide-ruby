@@ -44,7 +44,7 @@ module FtSearchTests
 
     result = @client.ft_search(@index, "hello", with_scores: true)
     assert_equal 2, result.total_results
-    by_key = result.documents.to_h { |d| [d.key, d] }
+    by_key = result.documents.to_h { |document| [document.key, document] }
     by_key.each_value { |doc| assert_operator doc.score.to_f, :>, 0 }
     assert_operator by_key["#{@prefix}1"].score.to_f, :>, by_key["#{@prefix}2"].score.to_f,
                     "the document repeating the search term should score strictly higher"
@@ -107,7 +107,7 @@ class FtSearchStandaloneTest < Helper::SearchModuleStandaloneCase
 
   def test_search_limit_pagination
     @client.ft_create(@index, [Valkey::Search::NumericField.new("n")], on: :hash, prefixes: [@prefix])
-    (1..10).each { |i| @client.hset("#{@prefix}d#{i}", "n", i.to_s) }
+    (1..10).each { |document_number| @client.hset("#{@prefix}d#{document_number}", "n", document_number.to_s) }
     poll_until_indexed(@client, @index, 10)
 
     page1 = @client.ft_search(@index, "*", limit: [0, 3])

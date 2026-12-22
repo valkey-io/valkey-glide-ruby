@@ -49,7 +49,7 @@ class Valkey
 
         # Add field-value pairs
         if entry.is_a?(Hash)
-          entry.each { |k, v| args << k.to_s << v.to_s }
+          entry.each { |field, value| args << field.to_s << value.to_s }
         else
           args.concat(Array(entry).flatten)
         end

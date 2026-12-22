@@ -69,8 +69,8 @@ module Helper
       # In cluster mode, flushdb might hit a read-only replica
       # This is acceptable during test setup
       valkey
-    rescue Valkey::CommandError => e
-      raise unless e.message.include?("read only replica")
+    rescue Valkey::CommandError => error
+      raise unless error.message.include?("read only replica")
 
       valkey
     end

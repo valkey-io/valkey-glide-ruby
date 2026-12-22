@@ -229,7 +229,7 @@ class Valkey
 
         if limit
           args << "LIMIT"
-          args.concat(limit.map { |l| Integer(l) })
+          args.concat(limit.map { |limit_value| Integer(limit_value) })
         end
 
         if with_scores
@@ -280,7 +280,7 @@ class Valkey
 
         if limit
           args << "LIMIT"
-          args.concat(limit.map { |l| Integer(l) })
+          args.concat(limit.map { |limit_value| Integer(limit_value) })
         end
 
         send_command(RequestType::Z_RANGE_STORE, args)
@@ -809,7 +809,7 @@ class Valkey
 
         if limit
           args << "LIMIT"
-          args.concat(limit.map { |l| Integer(l) })
+          args.concat(limit.map { |limit_value| Integer(limit_value) })
         end
 
         send_command(RequestType::Z_RANGE_BY_SCORE, args, &block)
@@ -848,7 +848,7 @@ class Valkey
 
         if limit
           args << "LIMIT"
-          args.concat(limit.map { |l| Integer(l) })
+          args.concat(limit.map { |limit_value| Integer(limit_value) })
         end
 
         send_command(RequestType::Z_RANGE_BY_LEX, args)
@@ -899,7 +899,7 @@ class Valkey
 
         if limit
           args << "LIMIT"
-          args.concat(limit.map { |l| Integer(l) })
+          args.concat(limit.map { |limit_value| Integer(limit_value) })
         end
 
         send_command(RequestType::Z_REV_RANGE_BY_SCORE, args, &block)
@@ -938,7 +938,7 @@ class Valkey
 
         if limit
           args << "LIMIT"
-          args.concat(limit.map { |l| Integer(l) })
+          args.concat(limit.map { |limit_value| Integer(limit_value) })
         end
 
         send_command(RequestType::Z_REV_RANGE_BY_LEX, args)
