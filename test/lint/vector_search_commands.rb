@@ -26,16 +26,16 @@ module Lint
 
       # Flush database 0 to clean up any leftover data
       r.flushdb
-    rescue StandardError => e
-      warn "Warning: Error in teardown: #{e.message}"
+    rescue StandardError => error
+      warn "Warning: Error in teardown: #{error.message}"
     ensure
       # CRITICAL: ALWAYS restore to database 15 (the standard test database)
       # This must happen in the ensure block so it runs even if cleanup fails
       # This is essential for other tests (like test_move, test_copy) that depend on being on DB 15
       begin
         r.select(15) if r && !r.nil?
-      rescue StandardError => e
-        warn "CRITICAL: Could not restore database to 15: #{e.message}"
+      rescue StandardError => error
+        warn "CRITICAL: Could not restore database to 15: #{error.message}"
       end
 
       # Call parent teardown
@@ -221,7 +221,7 @@ module Lint
         assert_kind_of Array, results
         rows = aggregate_rows(results)
         assert_equal 2, rows.length, "electronics and books should group into two rows"
-        assert_equal 3, rows.sum { |h| Integer(h["count"]) }, "COUNT should total the three seeded docs"
+        assert_equal 3, rows.sum { |row| Integer(row["count"]) }, "COUNT should total the three seeded docs"
       end
     end
 
@@ -344,7 +344,7 @@ module Lint
 
       with_db0 do
         r.ft_create(TEST_INDEX, [Valkey::Search::TextField.new("title")], on: :hash, prefixes: ["doc:"])
-        3.times { |i| r.send_command(Valkey::RequestType::HSET, ["doc:#{i}", "title", "hello"]) }
+        3.times { |index| r.send_command(Valkey::RequestType::HSET, ["doc:#{index}", "title", "hello"]) }
         sleep 0.1
 
         # LIMIT must truncate to exactly `count`, and total_results still reports
@@ -404,14 +404,14 @@ module Lint
 
         result = r.ft_search(TEST_INDEX, "hello",
                              sort_by: "price", sort_order: :asc, return_fields: ["price"])
-        prices = result.documents.map { |d| Integer(d.fields["price"]) }
+        prices = result.documents.map { |document| Integer(document.fields["price"]) }
         assert_equal [10, 20, 30], prices, "results should be ascending by price"
 
         # Descending must invert the sequence, which pins the direction token as
         # well as the SORTBY clause itself.
         desc = r.ft_search(TEST_INDEX, "hello",
                            sort_by: "price", sort_order: :desc, return_fields: ["price"])
-        assert_equal [30, 20, 10], desc.documents.map { |d| Integer(d.fields["price"]) },
+        assert_equal [30, 20, 10], desc.documents.map { |document| Integer(document.fields["price"]) },
                      "results should be descending by price"
       end
     end
@@ -537,12 +537,12 @@ module Lint
         # glide-core normalizes FT.AGGREGATE into an Array of Hash rows.
         rows = aggregate_rows(results)
         assert_equal 2, rows.length, "two seeded categories should group into two rows"
-        assert(rows.all? { |h| h.key?("count") }, "COUNT reducer alias should be present")
-        assert(rows.all? { |h| h.key?("total") }, "SUM reducer alias should be present")
+        assert(rows.all? { |row| row.key?("count") }, "COUNT reducer alias should be present")
+        assert(rows.all? { |row| row.key?("total") }, "SUM reducer alias should be present")
         # COUNT reflects the four seeded, price-matching documents.
-        assert_equal 4, rows.sum { |h| Integer(h["count"]) }, "COUNT should total the seeded docs"
+        assert_equal 4, rows.sum { |row| Integer(row["count"]) }, "COUNT should total the seeded docs"
 
-        by_category = rows.to_h { |h| [h["category"], h] }
+        by_category = rows.to_h { |row| [row["category"], row] }
         assert_equal %w[books electronics], by_category.keys.sort,
                      "GROUPBY should key rows by the loaded category field"
         assert_equal 2, Integer(by_category["electronics"]["count"])
@@ -580,7 +580,7 @@ module Lint
                            )
                          ])
         )
-        as_hash = ->(rows) { rows.to_h { |h| [h["category"], Integer(h["count"])] } }
+        as_hash = ->(rows) { rows.to_h { |row| [row["category"], Integer(row["count"])] } }
 
         begin
           wildcard = aggregate_rows(
@@ -593,12 +593,12 @@ module Lint
                              )
                            ])
           )
-        rescue Valkey::CommandError => e
+        rescue Valkey::CommandError => error
           # Older module builds reject the bare wildcard outright. That is a
           # legitimate, versioned server response (not a malformed query), so
           # accept it rather than failing the test on a server version this
           # client cannot control.
-          assert_match(/Invalid:? query string syntax/i, e.message,
+          assert_match(/Invalid:? query string syntax/i, error.message,
                        "a rejected \"*\" should fail with this specific error, not some other issue")
           next
         end
@@ -632,7 +632,7 @@ module Lint
                                  ])
         rows = aggregate_rows(results)
         assert_equal 1, rows.length, "SORTBY MAX 1 should window output to one row"
-        assert(rows.all? { |h| h.key?("total") }, "SUM reducer alias should survive SORTBY")
+        assert(rows.all? { |row| row.key?("total") }, "SUM reducer alias should survive SORTBY")
         # electronics totals 300 vs books' 80, so DESC ordering must surface electronics.
         assert_equal 300, Integer(rows.first["total"]),
                      "SORTBY @total DESC should surface the highest-total group first"
@@ -694,12 +694,12 @@ module Lint
                                  ])
         rows = aggregate_rows(results)
         assert_equal 2, rows.length, "APPLY should preserve both grouped rows"
-        assert(rows.all? { |h| h.key?("double_total") }, "APPLY should add double_total to every row")
+        assert(rows.all? { |row| row.key?("double_total") }, "APPLY should add double_total to every row")
         # Assert the arithmetic, not just the alias: a no-op APPLY would still add
         # the key but leave the value equal to @total.
-        rows.each do |h|
-          assert_equal Integer(h["total"]) * 2, Integer(h["double_total"]),
-                       "double_total should be twice total for #{h['category']}"
+        rows.each do |row|
+          assert_equal Integer(row["total"]) * 2, Integer(row["double_total"]),
+                       "double_total should be twice total for #{row['category']}"
         end
       end
     end
@@ -832,15 +832,15 @@ module Lint
       # Always restore to database 15 (the standard test database), even on error
       begin
         r.select(15)
-      rescue StandardError => e
-        warn "Warning: Could not restore database to 15: #{e.message}"
+      rescue StandardError => error
+        warn "Warning: Could not restore database to 15: #{error.message}"
       end
     end
 
     def skip_unless_search_module_loaded
       with_db0 { r.ft_list }
-    rescue Valkey::CommandError => e
-      raise e unless e.message.include?("unknown command")
+    rescue Valkey::CommandError => error
+      raise error unless error.message.include?("unknown command")
 
       skip("Search commands not available")
     end

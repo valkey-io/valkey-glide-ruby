@@ -17,6 +17,8 @@ module ValkeyTests
         total_bytes_compressed
         total_bytes_decompressed
         compression_skipped_count
+        subscription_out_of_sync_count
+        subscription_last_sync_timestamp
       ]
 
       expected_fields.each do |field|
@@ -69,9 +71,9 @@ module ValkeyTests
       stats1 = r.get_statistics
 
       # Perform operations
-      10.times do |i|
-        r.set("test_key_#{i}", "value_#{i}")
-        r.get("test_key_#{i}")
+      10.times do |index|
+        r.set("test_key_#{index}", "value_#{index}")
+        r.get("test_key_#{index}")
       end
 
       stats2 = r.get_statistics
@@ -96,12 +98,12 @@ module ValkeyTests
       initial_stats = r.get_statistics
 
       # Perform various operations
-      50.times do |i|
-        r.set("key_#{i}", "value_#{i}")
+      50.times do |index|
+        r.set("key_#{index}", "value_#{index}")
       end
 
       r.pipelined do |pipeline|
-        25.times { |i| pipeline.get("key_#{i}") }
+        25.times { |index| pipeline.get("key_#{index}") }
       end
 
       final_stats = r.get_statistics

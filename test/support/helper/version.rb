@@ -35,13 +35,13 @@ module Helper
     def <=>(other)
       other = Version.new(other)
       length = [parts.length, other.parts.length].max
-      length.times do |i|
-        a = parts[i]
-        b = other.parts[i]
+      length.times do |part_index|
+        left_part = parts[part_index]
+        right_part = other.parts[part_index]
 
-        return -1 if a.nil?
-        return +1 if b.nil?
-        return a.to_i <=> b.to_i if a != b
+        return -1 if left_part.nil?
+        return +1 if right_part.nil?
+        return left_part.to_i <=> right_part.to_i if left_part != right_part
       end
 
       0

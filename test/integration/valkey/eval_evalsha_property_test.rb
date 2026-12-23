@@ -89,11 +89,11 @@ module ValkeyTests
     private
 
     def generate_keys(count)
-      count.times.map { |i| "key#{i}_#{rand(1000)}" }
+      count.times.map { |key_number| "key#{key_number}_#{rand(1000)}" }
     end
 
     def generate_args(count)
-      count.times.map { |i| "arg#{i}_#{rand(1000)}" }
+      count.times.map { |argument_number| "arg#{argument_number}_#{rand(1000)}" }
     end
   end
 
@@ -149,8 +149,8 @@ module ValkeyTests
         r.evalsha(hash)
       rescue ::Valkey::CommandError
         # This is expected if script doesn't exist - validation passed
-      rescue ArgumentError => e
-        flunk "Valid SHA1 hash #{hash} should not raise ArgumentError: #{e.message}"
+      rescue ArgumentError => error
+        flunk "Valid SHA1 hash #{hash} should not raise ArgumentError: #{error.message}"
       end
     end
 
@@ -219,8 +219,8 @@ module ValkeyTests
         # If we get here, the script didn't error (which is unexpected for our error scripts)
         # Some scripts might not error in all Lua versions, so we'll skip validation
         return
-      rescue ::Valkey::CommandError => e
-        eval_error = e
+      rescue ::Valkey::CommandError => error
+        eval_error = error
       end
 
       # Test evalsha error handling (for syntax errors, this should fail during script_load)
@@ -230,8 +230,8 @@ module ValkeyTests
         r.evalsha(sha, keys: keys, args: args)
         # If we get here, the script didn't error
         return
-      rescue ::Valkey::CommandError => e
-        evalsha_error = e
+      rescue ::Valkey::CommandError => error
+        evalsha_error = error
       end
 
       # Verify error properties
@@ -255,11 +255,11 @@ module ValkeyTests
     end
 
     def generate_keys(count)
-      count.times.map { |i| "key#{i}_#{rand(1000)}" }
+      count.times.map { |key_number| "key#{key_number}_#{rand(1000)}" }
     end
 
     def generate_args(count)
-      count.times.map { |i| "arg#{i}_#{rand(1000)}" }
+      count.times.map { |argument_number| "arg#{argument_number}_#{rand(1000)}" }
     end
   end
 
@@ -393,11 +393,11 @@ module ValkeyTests
     end
 
     def generate_keys(count)
-      count.times.map { |i| "key#{i}_#{rand(1000)}" }
+      count.times.map { |key_number| "key#{key_number}_#{rand(1000)}" }
     end
 
     def generate_args(count)
-      count.times.map { |i| "arg#{i}_#{rand(1000)}" }
+      count.times.map { |argument_number| "arg#{argument_number}_#{rand(1000)}" }
     end
   end
 end

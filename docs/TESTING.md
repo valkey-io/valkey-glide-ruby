@@ -10,7 +10,7 @@ This document is the authoritative testing reference for the Valkey GLIDE Ruby c
 
 - Group tests by the feature they test.
 - Within each group, order positive tests first, followed by negative tests and edge cases.
-- Start with `test_<command_or_feature>`, which contains the basic positive-case assertions. Follow it with separate negative and edge-case tests.
+- Start with `test_<command_or_feature>`, which contains the basic positive-case assertions.
 - Use the format `test_<command_or_feature>_<condition_or_context>`.
 - Use header and divider comments where appropriate to break up long test files into sections.
 
@@ -48,8 +48,8 @@ end
 ### Unit tests
 
 - Unit tests cover Ruby-owned behavior, including request construction and data conversion before values reach Core.
-- Each new component or API should have its own unit tests.
-- Tests must assert only the component's properties and behavior.
+- Cover new components and APIs by exercising an operation and asserting an observable result, such as a returned value, raised error, state change, or request to GLIDE Core. One test may cover related operations.
+- Skip assertions that only repeat Ruby declarations, such as a standalone superclass check. Verify an exception contract by triggering the error through the API that raises it. Check declarations directly when they must match an external compatibility contract, such as native FFI enum values or struct layouts.
 - Tests should not cover Core or server behavior.
 - Mocking and stubbing are allowed but should remain simple. If a test requires extensive mocking, consider skipping it and flagging the gap for human review.
 

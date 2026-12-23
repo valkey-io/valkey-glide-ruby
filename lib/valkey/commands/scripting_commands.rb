@@ -402,8 +402,8 @@ class Valkey
         # preserves the lenient #to_s coercion these commands have always had.
         begin
           [Array(keys).map(&:to_s), Array(args).map(&:to_s)]
-        rescue StandardError => e
-          raise ArgumentError, "failed to convert keys or args to strings: #{e.message}"
+        rescue StandardError => error
+          raise ArgumentError, "failed to convert keys or args to strings: #{error.message}"
         end
       end
 

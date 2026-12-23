@@ -46,6 +46,9 @@ class Valkey
   # Raised on client side errors
   class InvalidClientOptionError < BaseError; end
 
+  # Raised when the native logger cannot be configured. Message-emission failures never raise it.
+  class LoggerError < BaseError; end
+
   class Resp3RequiredError < InvalidClientOptionError
     def initialize(protocol)
       super(format("Pub/Sub requires the RESP3 protocol. Found %p", protocol))

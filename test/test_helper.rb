@@ -38,15 +38,15 @@ LOW_TIMEOUT = Float(ENV["LOW_TIMEOUT"] || 0.01) # for blocking-command tests
 # This is used on macOS CI where Docker-based TLS server setup is unavailable.
 SKIP_TLS_TESTS = ENV["SKIP_TLS_TESTS"] == "true"
 
-CLUSTER_NODES = 6.times.map do |i|
-  { host: "127.0.0.1", port: 7000 + i }
+CLUSTER_NODES = 6.times.map do |index|
+  { host: "127.0.0.1", port: 7000 + index }
 end
 
-Dir[File.expand_path("lint/**/*.rb", __dir__)].each do |f|
-  require f
+Dir[File.expand_path("lint/**/*.rb", __dir__)].each do |test_file|
+  require test_file
 end
 
 # Load valkey shared test modules
-Dir[File.expand_path("integration/valkey/**/*.rb", __dir__)].each do |f|
-  require f
+Dir[File.expand_path("integration/valkey/**/*.rb", __dir__)].each do |test_file|
+  require test_file
 end

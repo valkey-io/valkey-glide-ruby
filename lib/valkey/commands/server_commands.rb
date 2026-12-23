@@ -154,7 +154,7 @@ class Valkey
       def info(cmd = nil, route: nil)
         send_command(RequestType::INFO, [cmd].compact, route: route) do |reply|
           if reply.is_a?(Hash)
-            reply.transform_values { |v| parse_info_reply(v, cmd) }
+            reply.transform_values { |node_reply| parse_info_reply(node_reply, cmd) }
           elsif reply.is_a?(String)
             parse_info_reply(reply, cmd)
           else
@@ -169,9 +169,9 @@ class Valkey
         reply = Utils::HashifyInfo.call(reply)
 
         if cmd && cmd.to_s == "commandstats"
-          reply = reply.to_h do |k, v|
-            v = v.split(",").map { |e| e.split("=") }
-            [k[/^cmdstat_(.*)$/, 1], v.to_h]
+          reply = reply.to_h do |command_key, statistics|
+            statistics = statistics.split(",").map { |statistic| statistic.split("=") }
+            [command_key[/^cmdstat_(.*)$/, 1], statistics.to_h]
           end
         end
 

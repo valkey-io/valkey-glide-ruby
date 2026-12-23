@@ -19,6 +19,13 @@ Metrics/PerceivedComplexity:
 Style/Documentation:
   Enabled: false
 
+Naming/VariableName:
+  ForbiddenPatterns:
+    - '\A[[:alpha:]]\z'
+
+Naming/RescuedExceptionsVariableName:
+  PreferredName: error
+
 Naming/MethodParameterName:
   Enabled: false
 
@@ -67,4 +74,5 @@ Metrics/ModuleLength:
     - 'lib/valkey/commands/*.rb'
     - 'lib/valkey/bindings.rb'
     - 'lib/valkey/opentelemetry.rb'
+    - 'lib/valkey/logger.rb'
     - 'test/**/*.rb'

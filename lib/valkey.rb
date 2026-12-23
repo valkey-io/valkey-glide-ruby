@@ -17,6 +17,7 @@ require "valkey/errors"
 require "valkey/future"
 require "valkey/pipeline"
 require "valkey/opentelemetry"
+require "valkey/logger"
 require "valkey/route"
 require "valkey/service_type"
 require "valkey/iam_auth_config"
@@ -94,9 +95,9 @@ class Valkey
 
     begin
       string = string.encode(Encoding::UTF_8)
-    rescue EncodingError => e
+    rescue EncodingError => error
       raise ArgumentError,
-            "#{field} must be convertible to UTF-8 (#{e.class}: #{e.message})"
+            "#{field} must be convertible to UTF-8 (#{error.class}: #{error.message})"
     end
 
     string.empty? ? nil : string
@@ -131,6 +132,7 @@ class Valkey
   # Creates a standalone or cluster client.
   #
   # @param [Hash] options - connection and client options
+  # @option options [Integer] :pubsub_reconciliation_interval_ms - Pub/Sub reconciliation interval in milliseconds
   #
   # @raise [ArgumentError] if cluster mode has no seed source
   def initialize(options = {})
@@ -291,6 +293,19 @@ class Valkey
     json_options["search_coordinator"] = options[:search_coordinator] if options.key?(:search_coordinator)
 
     json_options["periodic_checks"] = build_periodic_checks(options[:periodic_checks]) if options.key?(:periodic_checks)
+
+    if options.key?(:pubsub_reconciliation_interval_ms)
+      reconciliation_interval = options[:pubsub_reconciliation_interval_ms]
+      unless reconciliation_interval.is_a?(Integer) &&
+             reconciliation_interval.positive? &&
+             reconciliation_interval <= 0xFFFF_FFFF
+        raise ArgumentError,
+              "pubsub_reconciliation_interval_ms must be a positive 32-bit integer, " \
+              "got: #{reconciliation_interval.inspect}"
+      end
+
+      json_options["pubsub_reconciliation_interval_ms"] = reconciliation_interval
+    end
 
     # TLS/SSL certificates
     root_certs = []
@@ -470,6 +485,10 @@ class Valkey
   # This method returns detailed statistics about the client's operations,
   # tracked globally across all clients in the process.
   #
+  # The Pub/Sub fields include the number of out-of-sync subscription detections
+  # (`:subscription_out_of_sync_count`) and the last successful sync timestamp in
+  # milliseconds since the Unix epoch (`:subscription_last_sync_timestamp`).
+  #
   # @example Get client statistics
   #   client = Valkey.new(host: 'localhost', port: 6379)
   #   client.statistics
@@ -481,10 +500,12 @@ class Valkey
   #     total_original_bytes: 0,
   #     total_bytes_compressed: 0,
   #     total_bytes_decompressed: 0,
-  #     compression_skipped_count: 0
+  #     compression_skipped_count: 0,
+  #     subscription_out_of_sync_count: 0,
+  #     subscription_last_sync_timestamp: 0
   #   }
   #
-  # @return [Hash] statistics with connection and compression counters
+  # @return [Hash] statistics with connection and compression counters and Pub/Sub metrics
   #
   # @note Statistics are tracked globally and shared across all clients.
   def statistics
@@ -500,7 +521,9 @@ class Valkey
       total_original_bytes: stats[:total_original_bytes],
       total_bytes_compressed: stats[:total_bytes_compressed],
       total_bytes_decompressed: stats[:total_bytes_decompressed],
-      compression_skipped_count: stats[:compression_skipped_count]
+      compression_skipped_count: stats[:compression_skipped_count],
+      subscription_out_of_sync_count: stats[:subscription_out_of_sync_count],
+      subscription_last_sync_timestamp: stats[:subscription_last_sync_timestamp]
     }
   end
 
@@ -553,9 +576,9 @@ class Valkey
                    else
                      Bindings.create_otel_span(command_type)
                    end
-      rescue StandardError => e
+      rescue StandardError => error
         # Log error but continue execution - tracing is non-critical
-        warn "Failed to create OpenTelemetry span: #{e.message}"
+        warn "Failed to create OpenTelemetry span: #{error.message}"
         span_ptr = 0
       end
     end
@@ -602,9 +625,9 @@ class Valkey
       if span_ptr != 0
         begin
           Bindings.drop_otel_span(span_ptr)
-        rescue StandardError => e
+        rescue StandardError => error
           # Log but don't raise - span cleanup errors shouldn't break command execution
-          warn "Failed to drop OpenTelemetry span: #{e.message}"
+          warn "Failed to drop OpenTelemetry span: #{error.message}"
         end
       end
     end
@@ -743,8 +766,8 @@ class Valkey
 
     # Create array of pointers to CmdInfo structs
     cmd_ptrs = FFI::MemoryPointer.new(:pointer, cmds.size)
-    cmds.each_with_index do |cmd, i|
-      cmd_ptrs[i].put_pointer(0, cmd.to_ptr)
+    cmds.each_with_index do |cmd, command_index|
+      cmd_ptrs[command_index].put_pointer(0, cmd.to_ptr)
     end
 
     batch_info = Bindings::BatchInfo.new
@@ -772,8 +795,8 @@ class Valkey
                    else
                      Bindings.create_batch_otel_span
                    end
-      rescue StandardError => e
-        warn "Failed to create OpenTelemetry batch span: #{e.message}"
+      rescue StandardError => error
+        warn "Failed to create OpenTelemetry batch span: #{error.message}"
         span_ptr = 0
       end
     end
@@ -797,8 +820,8 @@ class Valkey
       if span_ptr != 0
         begin
           Bindings.drop_otel_span(span_ptr)
-        rescue StandardError => e
-          warn "Failed to drop OpenTelemetry batch span: #{e.message}"
+        rescue StandardError => error
+          warn "Failed to drop OpenTelemetry batch span: #{error.message}"
         end
       end
     end
@@ -852,7 +875,7 @@ class Valkey
     arg_lens = FFI::MemoryPointer.new(:ulong, command_args.size)
     buffers = []
 
-    command_args.each_with_index do |arg, i|
+    command_args.each_with_index do |arg, argument_index|
       arg = case arg
             when String, Symbol, Integer, Float
               arg.to_s
@@ -862,8 +885,8 @@ class Valkey
 
       buf = FFI::MemoryPointer.from_string(arg)
       buffers << buf # prevent garbage collection
-      arg_ptrs.put_pointer(i * FFI::Pointer.size, buf)
-      arg_lens.put_ulong(i * FFI.type_size(:ulong), arg.bytesize)
+      arg_ptrs.put_pointer(argument_index * FFI::Pointer.size, buf)
+      arg_lens.put_ulong(argument_index * FFI.type_size(:ulong), arg.bytesize)
     end
 
     [arg_ptrs, arg_lens, buffers, command_args]
@@ -875,8 +898,8 @@ class Valkey
   # hiding the error. Any BaseError is skipped, since a server error reply can map
   # to a connection error class (READONLY, MASTERDOWN) as well as a CommandError.
   def apply_reply_blocks(results, blocks)
-    blocks.each_with_index do |block, i|
-      results[i] = block.call(results[i]) if block && !results[i].is_a?(BaseError)
+    blocks.each_with_index do |block, command_index|
+      results[command_index] = block.call(results[command_index]) if block && !results[command_index].is_a?(BaseError)
     end
 
     results
@@ -920,8 +943,8 @@ class Valkey
         count = response_item[:array_value_len].to_i
         return [] if count.zero? || ptr.null?
 
-        count.times.map do |i|
-          item = Bindings::CommandResponse.new(ptr + (i * Bindings::CommandResponse.size))
+        count.times.map do |response_index|
+          item = Bindings::CommandResponse.new(ptr + (response_index * Bindings::CommandResponse.size))
           convert_response.call(item)
         end
       when ResponseType::MAP
@@ -931,8 +954,8 @@ class Valkey
         count = response_item[:array_value_len].to_i
         map = {}
 
-        Array.new(count) do |i|
-          item = Bindings::CommandResponse.new(ptr + (i * Bindings::CommandResponse.size))
+        Array.new(count) do |response_index|
+          item = Bindings::CommandResponse.new(ptr + (response_index * Bindings::CommandResponse.size))
 
           map_key = convert_response.call(Bindings::CommandResponse.new(item[:map_key]))
           map_value = convert_response.call(Bindings::CommandResponse.new(item[:map_value]))
@@ -945,8 +968,8 @@ class Valkey
         ptr = response_item[:sets_value]
         count = response_item[:sets_value_len].to_i
 
-        Array.new(count) do |i|
-          item = Bindings::CommandResponse.new(ptr + (i * Bindings::CommandResponse.size))
+        Array.new(count) do |response_index|
+          item = Bindings::CommandResponse.new(ptr + (response_index * Bindings::CommandResponse.size))
           convert_response.call(item)
         end
       when ResponseType::NULL

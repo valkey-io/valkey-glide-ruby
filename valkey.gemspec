@@ -23,11 +23,11 @@ Gem::Specification.new do |spec|
   # Native libraries (lib/valkey/native/**) are added separately since they're built during CD.
   gemspec = File.basename(__FILE__)
   spec.files = IO.popen(%w[git ls-files -z], chdir: __dir__, err: IO::NULL) do |ls|
-    ls.readlines("\x0", chomp: true).reject do |f|
-      (f == gemspec) ||
-        f.start_with?(*%w[bin/ test/ spec/ features/ .git .github appveyor Gemfile valkey-glide/])
+    ls.readlines("\x0", chomp: true).reject do |file|
+      (file == gemspec) ||
+        file.start_with?(*%w[bin/ test/ spec/ features/ .git .github appveyor Gemfile valkey-glide/])
     end
-  end + Dir.glob("lib/valkey/native/**/*").reject { |f| File.directory?(f) }
+  end + Dir.glob("lib/valkey/native/**/*").reject { |file| File.directory?(file) }
   spec.require_paths = ["lib"]
 
   spec.add_dependency "ffi", "~> 1.17.0"

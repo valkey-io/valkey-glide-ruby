@@ -214,8 +214,8 @@ class Valkey
 
         validate_parent_span_context!(ctx)
         ctx
-      rescue StandardError => e
-        warn "Valkey::OpenTelemetry parent_span_context_provider failed: #{e.message}"
+      rescue StandardError => error
+        warn "Valkey::OpenTelemetry parent_span_context_provider failed: #{error.message}"
         nil
       end
 
@@ -269,7 +269,7 @@ class Valkey
         existing = parse_otel_resource_attributes(ENV.fetch("OTEL_RESOURCE_ATTRIBUTES", ""))
         attrs = auto_detected_resource_attributes.merge(existing).merge(resource_attributes || {})
 
-        attrs.map { |k, v| "#{sanitize_otel_resource_key(k)}=#{sanitize_otel_resource_value(v)}" }.join(",")
+        attrs.map { |key, value| "#{sanitize_otel_resource_key(key)}=#{sanitize_otel_resource_value(value)}" }.join(",")
       end
 
       # Scoped to the single synchronous init_open_telemetry FFI call, not a lasting mutation.

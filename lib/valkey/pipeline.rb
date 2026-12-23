@@ -42,7 +42,7 @@ class Valkey
     def resolve_futures!(results)
       return abort_futures! if results.nil?
 
-      @futures.each_with_index { |future, i| future._set(results[i]) }
+      @futures.each_with_index { |future, index| future._set(results[index]) }
     end
 
     # @api private - called when an exception escapes pipelined/multi before

@@ -51,8 +51,8 @@ module ValkeyTests
       primary_addr = cluster.addresses.first
       client = Valkey.new(host: primary_addr[:host], port: primary_addr[:port], timeout: 5.0)
       yield(client)
-    rescue Valkey::TestCluster::PythonNotFoundError, Valkey::TestCluster::ScriptNotFoundError => e
-      skip("requires python3 + valkey-glide submodule for replica setup: #{e.message}")
+    rescue Valkey::TestCluster::PythonNotFoundError, Valkey::TestCluster::ScriptNotFoundError => error
+      skip("requires python3 + valkey-glide submodule for replica setup: #{error.message}")
     ensure
       client&.close
       cluster&.close

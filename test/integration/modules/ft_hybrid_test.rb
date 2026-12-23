@@ -100,7 +100,10 @@ module FtHybridTests
                       [Valkey::Search::TextField.new("title"),
                        Valkey::Search::VectorField.flat("vec", dim: 2, metric: :l2)],
                       on: :hash, prefixes: [prefix])
-    15.times { |i| @client.hset("#{prefix}d#{i}", "title", "goodbye", "vec", [i.to_f, i.to_f].pack("f*")) }
+    15.times do |document_number|
+      @client.hset("#{prefix}d#{document_number}", "title", "goodbye", "vec",
+                   [document_number.to_f, document_number.to_f].pack("f*"))
+    end
     poll_until_indexed(@client, index, 15)
 
     result = @client.ft_hybrid(index, Valkey::Search::HybridSearchArm.new("nonexistentterm12345"),

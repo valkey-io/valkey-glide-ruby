@@ -28,6 +28,7 @@ YARD_PUBLIC_API_FILES = %w[
   lib/valkey/commands/string_commands.rb
   lib/valkey/commands/transaction_commands.rb
   lib/valkey/commands/vector_search_commands.rb
+  lib/valkey/logger.rb
   lib/valkey/pubsub/pubsub_message.rb
   lib/valkey/pubsub/pubsub_state.rb
   lib/valkey/search.rb
@@ -164,12 +165,12 @@ namespace :test do
     modules: "integration/modules"
   }
   groups.each do |group, dir|
-    Rake::TestTask.new(group) do |t|
-      t.libs << "test"
+    Rake::TestTask.new(group) do |test_task|
+      test_task.libs << "test"
       # Only add local lib to load path when not testing installed gem
-      t.libs << "lib" unless ENV["TEST_INSTALLED_GEM"]
-      t.test_files = FileList["test/#{dir}/**/*_test.rb"]
-      t.options = '-v' if ENV['CI'] || ENV['VERBOSE']
+      test_task.libs << "lib" unless ENV["TEST_INSTALLED_GEM"]
+      test_task.test_files = FileList["test/#{dir}/**/*_test.rb"]
+      test_task.options = '-v' if ENV['CI'] || ENV['VERBOSE']
     end
   end
 
@@ -190,8 +191,8 @@ namespace :test do
   standalone_scripts = %w[test/smoke_test.rb] +
                        Dir["test/isolated/**/*_test.rb"]
   lost_tests = Dir["test/**/*_test.rb"] -
-               groups.values.map { |d| Dir["test/#{d}/**/*_test.rb"] }.flatten -
-               module_dirs.map { |d| Dir["test/#{d}/**/*_test.rb"] }.flatten -
+               groups.values.map { |test_dir| Dir["test/#{test_dir}/**/*_test.rb"] }.flatten -
+               module_dirs.map { |test_dir| Dir["test/#{test_dir}/**/*_test.rb"] }.flatten -
                standalone_scripts
   abort "The following test files are in no group:\n#{lost_tests.join("\n")}" unless lost_tests.empty?
 

@@ -1888,10 +1888,10 @@ module ValkeyTests
         if cleanup_config_subscriptions && subscription_method == :config && subscriber
           matrix_cleanup_config_subscriptions(subscriber, subscriptions)
         end
-      rescue StandardError => e
-        raise e unless original_error
+      rescue StandardError => error
+        raise error unless original_error
 
-        warn "Failed to clean up config Pub/Sub subscriptions: #{e.message}"
+        warn "Failed to clean up config Pub/Sub subscriptions: #{error.message}"
       ensure
         begin
           subscriber&.close
@@ -2289,8 +2289,8 @@ module ValkeyTests
             Timeout.timeout(wait_seconds) { [:returned, subscriber.get_pubsub_message] }
           rescue Timeout::Error
             [:timed_out]
-          rescue Exception => e # rubocop:disable Lint/RescueException
-            [:error, e]
+          rescue Exception => error # rubocop:disable Lint/RescueException
+            [:error, error]
           end
         end
         reader.report_on_exception = false
@@ -2337,13 +2337,13 @@ module ValkeyTests
         unless joined_within_deadline
           begin
             reader.kill if reader.alive?
-          rescue StandardError => e
-            reader_failures << "blocking reader #{index} cleanup failed with #{e.class}: #{e.message}"
+          rescue StandardError => error
+            reader_failures << "blocking reader #{index} cleanup failed with #{error.class}: #{error.message}"
           ensure
             begin
               reader.join
-            rescue StandardError => e
-              reader_failures << "blocking reader #{index} cleanup failed with #{e.class}: #{e.message}"
+            rescue StandardError => error
+              reader_failures << "blocking reader #{index} cleanup failed with #{error.class}: #{error.message}"
             end
           end
         end
@@ -2374,8 +2374,8 @@ module ValkeyTests
 
       blocking_readers&.each do |reader|
         matrix_cleanup_reader_thread(reader, original_error: original_error)
-      rescue StandardError => e
-        cleanup_error ||= e
+      rescue StandardError => error
+        cleanup_error ||= error
       end
 
       raise cleanup_error if cleanup_error && !original_error
@@ -2425,13 +2425,13 @@ module ValkeyTests
 
       begin
         reader.kill if reader.alive?
-      rescue StandardError => e
-        cleanup_error = e
+      rescue StandardError => error
+        cleanup_error = error
       ensure
         begin
           reader.join
-        rescue StandardError => e
-          cleanup_error ||= e
+        rescue StandardError => error
+          cleanup_error ||= error
         end
       end
 
