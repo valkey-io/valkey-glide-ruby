@@ -9,7 +9,7 @@ inputs:
     description: "Whether to run the full matrix (true) or reduced matrix (false)"
     required: true
   run-with-macos:
-    description: "Include macOS runners: 'false', 'use-self-hosted', or 'use-github'"
+    description: "Include macOS runners: 'false' or 'use-github'"
     required: false
     default: "false"
 
@@ -68,12 +68,8 @@ runs:
           MAC_ENTRIES=$(jq --arg lang "$LANGUAGE_NAME" -c \
             '[.[] | select(.OS == "macos" and (.languages | index($lang)))]' "$HOST_FILE")
           HOST_MATRIX=$(echo "$HOST_MATRIX" | jq -c --argjson mac "$MAC_ENTRIES" '. + $mac')
-        elif [[ "$RUN_WITH_MACOS" == "use-self-hosted" ]]; then
-          # Override RUNNER with self-hosted label array
-          MACOS_ENTRY='{"OS":"macos","NAMED_OS":"darwin","RUNNER":["self-hosted","macOS","ARM64","ephemeral"],"ARCH":"arm64","TARGET":"aarch64-apple-darwin","languages":["'"$LANGUAGE_NAME"'"]}'
-          HOST_MATRIX=$(echo "$HOST_MATRIX" | jq -c --argjson macos "$MACOS_ENTRY" '. + [$macos]')
         elif [[ "$RUN_WITH_MACOS" != "false" ]]; then
-          echo "ERROR: Invalid run-with-macos value: '$RUN_WITH_MACOS'. Expected 'false', 'use-github', or 'use-self-hosted'."
+          echo "ERROR: Invalid run-with-macos value: '$RUN_WITH_MACOS'. Expected 'false' or 'use-github'."
           exit 1
         fi
 
