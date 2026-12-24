@@ -97,7 +97,9 @@ module ValkeyTests
       # deadline depends on scheduling, so the server is paused past it first.
       request_timeout = 0.001 # seconds
       server_pause_ms = 50
-      client = ::Valkey.new(host: "localhost", port: 6379, timeout: request_timeout)
+      # Connect to the same server that `r` pauses.
+      address = Helper::Client.server_address
+      client = ::Valkey.new(host: address[:host], port: address[:port], timeout: request_timeout)
       r.client_pause(server_pause_ms)
       assert_raises(::Valkey::TimeoutError) { client.ping }
       client.close
