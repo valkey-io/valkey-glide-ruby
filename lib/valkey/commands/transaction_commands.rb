@@ -170,12 +170,13 @@ class Valkey
             @queued_commands = []
           end
         else
-          # When EXEC is called without a preceding MULTI the server returns an
-          # error. The lint tests allow clients to either raise or return nil;
-          # we normalize this to simply return nil.
+          # Only the server's "without MULTI" reply becomes nil. Other errors,
+          # such as a failed lazy connect, can also be a CommandError.
           begin
             send_command(RequestType::EXEC)
-          rescue CommandError, ServerReply
+          rescue CommandError => error
+            raise unless error.message.start_with?("ERR EXEC without MULTI")
+
             nil
           end
         end
@@ -183,15 +184,16 @@ class Valkey
 
       # Discard all commands issued after MULTI.
       #
-      # @return [String] `"OK"`
+      # @return [String, nil] `"OK"`, or `nil` when there is no transaction to discard
       #
       # @see #multi
       # @see #exec
       def discard
         send_command(RequestType::DISCARD)
-      rescue CommandError, ServerReply
-        # DISCARD without MULTI is treated similarly to EXEC without MULTI:
-        # ignore the server error and return nil.
+      rescue CommandError => error
+        # Same as EXEC without MULTI: only that reply becomes nil.
+        raise unless error.message.start_with?("ERR DISCARD without MULTI")
+
         nil
       ensure
         @in_multi = false

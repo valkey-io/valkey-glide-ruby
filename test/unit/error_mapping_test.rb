@@ -148,8 +148,21 @@ class ErrorMappingTest < Minitest::Test
     assert_raises(Valkey::ConnectionError) { client.exec }
   end
 
-  def test_discard_swallows_server_replies
-    assert_nil multi_client { raise Valkey.make_server_reply_error("MASTERDOWN Link with MASTER is down") }.discard
+  def test_discard_without_multi_returns_nil_on_server_reply
+    client = Valkey.allocate
+    client.define_singleton_method(:send_command) do |*_args, **_opts, &_block|
+      raise Valkey.make_server_reply_error("ERR DISCARD without MULTI")
+    end
+
+    assert_nil client.discard
+  end
+
+  def test_discard_raises_other_server_replies
+    message = "NOPERM User alice has no permissions to run the 'discard' command"
+    client = multi_client { raise Valkey.make_server_reply_error(message) }
+
+    error = assert_raises(Valkey::PermissionError) { client.discard }
+    assert_equal message, error.message
   end
 
   def test_discard_does_not_swallow_transport_failures
@@ -163,6 +176,17 @@ class ErrorMappingTest < Minitest::Test
     end
 
     assert_nil client.exec
+  end
+
+  def test_exec_without_multi_raises_lazy_connect_failures
+    message = "Standalone connect failed - IoError: Received error for address `127.0.0.1:1`: Connection refused"
+    client = Valkey.allocate
+    client.define_singleton_method(:send_command) do |*_args, **_opts, &_block|
+      raise Valkey.make_server_reply_error(message)
+    end
+
+    error = assert_raises(Valkey::CommandError) { client.exec }
+    assert_equal message, error.message
   end
 
   def test_exec_without_multi_does_not_swallow_transport_failures
