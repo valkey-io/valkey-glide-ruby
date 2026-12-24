@@ -208,8 +208,9 @@ class ErrorMappingTest < Minitest::Test
   end
 
   def test_circuit_breaker_rejection_raises_circuit_breaker_error
+    core_circuit_breaker_open = 4
     message = "Client circuit breaker is open - core unhealthy"
-    result = failed_command_result(Valkey::RequestErrorType::CIRCUIT_BREAKER_OPEN, message)
+    result = failed_command_result(core_circuit_breaker_open, message)
 
     error = assert_raises(Valkey::CircuitBreakerError) { Valkey.allocate.send(:convert_response, result.to_ptr) }
 
