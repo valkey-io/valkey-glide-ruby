@@ -271,8 +271,8 @@ class Valkey
       #
       # ### Limitations
       #
-      # Always reads from the PRIMARY of the index's slot in cluster mode
-      # , regardless of the client's ReadFrom configuration — a cursor
+      # Always reads from the PRIMARY of the index's slot in cluster mode,
+      # regardless of the client's ReadFrom configuration: a cursor
       # is a per-process, node-local server resource, and a read routed to a
       # different node fails with "Cursor not found". A cursor opened by
       # FT.HYBRID is read the same way as one opened by FT.AGGREGATE; the
