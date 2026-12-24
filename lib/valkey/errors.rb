@@ -34,6 +34,12 @@ class Valkey
 
   class TimeoutError < BaseConnectionError; end
 
+  # Raised without contacting the server while the client circuit breaker is open. GLIDE Core
+  # opens it after sustained connection failures (and timeouts, when configured to count them).
+  # It shares {BaseConnectionError} with the timeout and connection errors the same outage
+  # raises when the breaker is off, so existing rescue clauses keep handling it.
+  class CircuitBreakerError < BaseConnectionError; end
+
   # Raised when the connection was inherited by a child process.
   #
   # A native client handle cannot survive `fork()`: the Rust runtimes and
