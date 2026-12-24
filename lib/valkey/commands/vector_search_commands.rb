@@ -222,17 +222,6 @@ class Valkey
       #
       # ### Limitations
       #
-      # **Dispatched via a raw custom command, not a typed RequestType.**
-      # FT.HYBRID has no typed `RequestType::FT_HYBRID` yet — the upstream
-      # core PR adding `FtHybrid`/`FtCursorRead`/`FtCursorDel` RequestTypes
-      # (valkey-io/valkey-glide#7456) is not merged into the submodule commit
-      # this client is pinned to. The argv this method builds is otherwise
-      # identical to what a typed dispatch would send, so re-pinning to a
-      # submodule commit with the merged core PR and switching this to
-      # `RequestType::FT_HYBRID` is a routing-only change with no argv impact.
-      # See the gem's `Limitations` section in the project README/CHANGELOG
-      # for tracking.
-      #
       # Not supported inside `pipelined` / `multi`, matching every other
       # FT.* command.
       #
@@ -262,12 +251,12 @@ class Valkey
         ft_assert_type!(search_arm, Valkey::Search::HybridSearchArm, "ft_hybrid search_arm")
         ft_assert_type!(vsim_arm, Valkey::Search::HybridVsimArm, "ft_hybrid vsim_arm")
         options = ft_resolve_options(Valkey::Search::HybridOptions, options, kwargs, label: "ft_hybrid")
-        command_args = ["FT.HYBRID", index]
+        command_args = [index]
         command_args.concat(search_arm.to_args)
         command_args.concat(vsim_arm.to_args)
         command_args.concat(options.combine.to_args) if options&.combine
         command_args.concat((options || Valkey::Search::HybridOptions.new).to_args)
-        send_command(RequestType::CUSTOM_COMMAND, command_args)
+        send_command(RequestType::FT_HYBRID, command_args)
       end
 
       # Reads the next page of results from a cursor opened by {#ft_aggregate}
@@ -282,11 +271,8 @@ class Valkey
       #
       # ### Limitations
       #
-      # Dispatched via a raw custom command rather than a typed
-      # `RequestType::FT_CURSOR_READ` — see {#ft_hybrid}'s Limitations.
-      #
-      # Always reads from the PRIMARY of the index's slot in cluster mode
-      # , regardless of the client's ReadFrom configuration — a cursor
+      # Always reads from the PRIMARY of the index's slot in cluster mode,
+      # regardless of the client's ReadFrom configuration: a cursor
       # is a per-process, node-local server resource, and a read routed to a
       # different node fails with "Cursor not found". A cursor opened by
       # FT.HYBRID is read the same way as one opened by FT.AGGREGATE; the
@@ -310,9 +296,9 @@ class Valkey
       # @see https://valkey.io/commands/ft.cursor/
       def ft_cursor_read(index, cursor_id, count: nil)
         ft_assert_supported!("ft_cursor_read", flatten_map_check: false)
-        command_args = ["FT.CURSOR", "READ", index, cursor_id.to_s]
+        command_args = [index, cursor_id.to_s]
         command_args.push("COUNT", count) unless count.nil?
-        send_command(RequestType::CUSTOM_COMMAND, command_args)
+        send_command(RequestType::FT_CURSOR_READ, command_args)
       end
 
       # Deletes an open cursor, discarding it before it would otherwise be
@@ -324,9 +310,6 @@ class Valkey
       #       # => "OK"
       #
       # ### Limitations
-      #
-      # Dispatched via a raw custom command rather than a typed
-      # `RequestType::FT_CURSOR_DEL` — see {#ft_hybrid}'s Limitations.
       #
       # Always reads from the PRIMARY of the index's slot in cluster mode
       # — see {#ft_cursor_read}'s routing note.
@@ -341,8 +324,7 @@ class Valkey
       # @see https://valkey.io/commands/ft.cursor/
       def ft_cursor_del(index, cursor_id)
         ft_assert_supported!("ft_cursor_del", flatten_map_check: false)
-        command_args = ["FT.CURSOR", "DEL", index, cursor_id.to_s]
-        send_command(RequestType::CUSTOM_COMMAND, command_args)
+        send_command(RequestType::FT_CURSOR_DEL, [index, cursor_id.to_s])
       end
 
       private
