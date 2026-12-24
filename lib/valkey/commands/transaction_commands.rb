@@ -174,8 +174,8 @@ class Valkey
           # such as a failed lazy connect, can also be a CommandError.
           begin
             send_command(RequestType::EXEC)
-          rescue CommandError => e
-            raise unless e.message.start_with?("ERR EXEC without MULTI")
+          rescue CommandError => error
+            raise unless error.message.start_with?("ERR EXEC without MULTI")
 
             nil
           end
@@ -190,9 +190,9 @@ class Valkey
       # @see #exec
       def discard
         send_command(RequestType::DISCARD)
-      rescue CommandError => e
+      rescue CommandError => error
         # Same as EXEC without MULTI: only that reply becomes nil.
-        raise unless e.message.start_with?("ERR DISCARD without MULTI")
+        raise unless error.message.start_with?("ERR DISCARD without MULTI")
 
         nil
       ensure
