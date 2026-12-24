@@ -207,7 +207,28 @@ class ErrorMappingTest < Minitest::Test
     refute_includes calls, Valkey::RequestType::UNWATCH
   end
 
+  def test_circuit_breaker_rejection_raises_circuit_breaker_error
+    message = "Client circuit breaker is open - core unhealthy"
+    result = failed_command_result(Valkey::RequestErrorType::CIRCUIT_BREAKER_OPEN, message)
+
+    error = assert_raises(Valkey::CircuitBreakerError) { Valkey.allocate.send(:convert_response, result.to_ptr) }
+
+    assert_kind_of Valkey::BaseConnectionError, error
+    assert_equal message, error.message
+  end
+
   private
+
+  def failed_command_result(error_type, message)
+    message_buffer = FFI::MemoryPointer.from_string(message)
+    command_error = Valkey::Bindings::CommandError.new
+    command_error.to_ptr.put_pointer(Valkey::Bindings::CommandError.offset_of(:command_error_message), message_buffer)
+    command_error[:command_error_type] = error_type
+    result = Valkey::Bindings::CommandResult.new
+    result[:command_error] = command_error
+    @ffi_fixture = [result, command_error, message_buffer]
+    result
+  end
 
   def watch_client(calls)
     client = Valkey.allocate
