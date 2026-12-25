@@ -523,7 +523,8 @@ class TestLogger < Minitest::Test
 
     expected_suffix = "#{UTF8_BACKTRACE_FRAMES.first}: bad é (RuntimeError)\n\tfrom #{UTF8_BACKTRACE_FRAMES.last}"
 
-    assert_equal "#{LOG_MESSAGE}: #{expected_suffix}", text
+    # Exception#full_message appends a trailing newline on Ruby < 3.2, so ignore it.
+    assert_equal "#{LOG_MESSAGE}: #{expected_suffix}", text.chomp
   end
 
   def test_log_with_error_incompatible_backtrace_frame
