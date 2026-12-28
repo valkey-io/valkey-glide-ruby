@@ -371,20 +371,14 @@ module Lint
       # In cluster mode, EXEC without MULTI behaves differently
       skip("EXEC without MULTI not supported in cluster mode") if cluster_mode?
 
-      # EXEC without MULTI should return an error or nil
-      # The exact behavior may vary by implementation
-      r.exec
-      # Could be nil or raise an error depending on implementation
+      assert_nil r.exec
     end
 
     def test_discard_without_multi
       # In cluster mode, DISCARD without MULTI behaves differently
       skip("DISCARD without MULTI not supported in cluster mode") if cluster_mode?
 
-      # DISCARD without MULTI should return an error
-      # The exact behavior may vary by implementation
-      r.discard
-      # Could raise an error or return a specific response
+      assert_nil r.discard
     end
 
     def test_watch_exec_unwatch_cycle
