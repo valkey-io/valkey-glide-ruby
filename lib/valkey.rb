@@ -920,6 +920,8 @@ class Valkey
         raise TimeoutError, error[:command_error_message]
       when RequestErrorType::DISCONNECT
         raise ConnectionError, error[:command_error_message]
+      when RequestErrorType::CIRCUIT_BREAKER_OPEN
+        raise CircuitBreakerError, error[:command_error_message]
       else
         raise "Unknown error type: #{error[:command_error_type]}"
       end
