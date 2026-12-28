@@ -5,8 +5,9 @@ Invokes the resp-bench release dispatcher Lambda to start a run, then polls its
 status until the benchmark has started (or failed to). It never waits for
 results; engineers review the report separately.
 
-Output lands in a public GitHub Actions log. The run ID is masked, and the
-function, region and account come from masked secrets and are never printed.
+Output lands in a public GitHub Actions log. It includes the run ID, so that the
+run can be followed in AWS. The function, region and account come from masked
+secrets and are never printed.
 """
 
 import argparse
@@ -79,16 +80,19 @@ def start_benchmark(client, function, version, mode, prefix=""):
         payload["prefix"] = prefix
     dispatched = invoke(client, function, payload)
     run_id = dispatched["run_id"]
-    print(f"::add-mask::{run_id}")
+    report(f"Run ID: {run_id}")
     if dispatched["state"] == "DISPATCH_FAILED":
         return "DISPATCH_FAILED"
     return wait_until_started(client, function, run_id)
 
 
-def append_line(path, line):
+def report(line):
+    """Print a line to the log at once and add it to the job summary."""
+    print(line, flush=True)
+    path = os.environ.get("GITHUB_STEP_SUMMARY")
     if path:
         with open(path, "a", encoding="utf-8") as handle:
-            handle.write(line + "\n")
+            handle.write(line + "\n\n")
 
 
 def parse_args():
@@ -124,9 +128,7 @@ def main():
         print(f"AWS error: {type(error).__name__}", file=sys.stderr)
         state = "AWS_ERROR"
 
-    line = f"resp-bench {args.mode} for valkey-glide-rb {gem_version(args.version)}: {state}, {MESSAGES[state]}"
-    print(line)
-    append_line(os.environ.get("GITHUB_STEP_SUMMARY"), line)
+    report(f"resp-bench {args.mode} for valkey-glide-rb {gem_version(args.version)}: {state}, {MESSAGES[state]}")
     return 0 if state in SUCCESS_STATES else 1
 
 
