@@ -204,6 +204,17 @@ class ErrorMappingTest < Minitest::Test
     assert_instance_of Valkey::ExecAbortError, error
   end
 
+  def test_closing_code_raises_closed_error
+    error = assert_raises(Valkey::ClosedError) { convert_error(5, "Client is closed") }
+    assert_kind_of Valkey::ConnectionError, error
+    assert_equal "Client is closed", error.message
+  end
+
+  def test_unknown_error_code_raises_command_error
+    error = assert_raises(Valkey::CommandError) { convert_error(99, "something new") }
+    assert_equal "something new", error.message
+  end
+
   def test_internal_helpers_are_not_public
     refute_respond_to Valkey, :normalize_server_error
     refute_respond_to Valkey, :server_error_code
@@ -232,6 +243,18 @@ class ErrorMappingTest < Minitest::Test
   end
 
   private
+
+  # Runs a failed command result carrying the given core error code through convert_response.
+  def convert_error(code, message)
+    text = FFI::MemoryPointer.from_string(message)
+    command_error = Valkey::Bindings::CommandError.new
+    command_error.pointer.put_pointer(command_error.offset_of(:command_error_message), text)
+    command_error[:command_error_type] = code
+    result = Valkey::Bindings::CommandResult.new
+    result[:command_error] = command_error
+
+    Valkey.allocate.send(:convert_response, result.to_ptr)
+  end
 
   def watch_client(calls)
     client = Valkey.allocate

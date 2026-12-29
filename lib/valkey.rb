@@ -920,8 +920,11 @@ class Valkey
         raise TimeoutError, error[:command_error_message]
       when RequestErrorType::DISCONNECT
         raise ConnectionError, error[:command_error_message]
+      when RequestErrorType::CLOSING
+        raise ClosedError, error[:command_error_message]
       else
-        raise "Unknown error type: #{error[:command_error_type]}"
+        # A code added by a newer GLIDE Core still has to be a Valkey error.
+        raise CommandError, error[:command_error_message]
       end
     end
 
