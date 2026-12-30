@@ -93,13 +93,15 @@ module ValkeyTests
 
     def test_very_small_timeout
       skip("URI connection tests only run on standalone mode") if cluster_mode?
-      # Very small but positive timeout
-      client = ::Valkey.new(
-        host: "localhost",
-        port: 6379,
-        timeout: 0.001 # 1ms
-      )
-      assert_equal "PONG", client.ping
+      # A 1ms timeout is accepted and enforced. Whether a PING beats a 1ms
+      # deadline depends on scheduling, so the server is paused past it first.
+      request_timeout = 0.001 # seconds
+      server_pause_ms = 50
+      # Connect to the same server that `r` pauses.
+      address = Helper::Client.server_address
+      client = ::Valkey.new(host: address[:host], port: address[:port], timeout: request_timeout)
+      r.client_pause(server_pause_ms)
+      assert_raises(::Valkey::TimeoutError) { client.ping }
       client.close
     end
 
