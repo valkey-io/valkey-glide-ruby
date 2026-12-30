@@ -246,6 +246,40 @@ class TestClusterRouting < Minitest::Test
     assert result.key?("cluster_state")
   end
 
+  # --- fcall_route / fcall_ro_route ---
+
+  def test_fcall_route
+    with_echo_function do |function|
+      assert_equal "hello", r.fcall_route(function, arguments: ["hello"])
+      assert_equal "hello", r.fcall_route(function, arguments: ["hello"], route: Valkey::Route.slot_key("key"))
+    end
+  end
+
+  def test_fcall_route_all_primaries_route
+    with_echo_function do |function|
+      route = Valkey::Route.all_primaries
+      result = r.fcall_route(function, arguments: ["hello"], route: route)
+
+      assert_equal r.time(route: route).transform_values { "hello" }, result
+    end
+  end
+
+  def test_fcall_ro_route
+    with_echo_function do |function|
+      assert_equal "hello", r.fcall_ro_route(function, arguments: ["hello"])
+      assert_equal "hello", r.fcall_ro_route(function, arguments: ["hello"], route: Valkey::Route.random)
+    end
+  end
+
+  def test_fcall_ro_route_all_nodes_route
+    with_echo_function do |function|
+      route = Valkey::Route.all_nodes
+      result = r.fcall_ro_route(function, arguments: ["hello"], route: route)
+
+      assert_equal r.time(route: route).transform_values { "hello" }, result
+    end
+  end
+
   # --- randomkey ---
 
   def test_randomkey_with_route
@@ -266,6 +300,38 @@ class TestClusterRouting < Minitest::Test
   end
 
   private
+
+  # Load a function that returns its first argument on every node, and delete it after the block.
+  def with_echo_function
+    target_version "7.0" do
+      code = <<~LUA
+        #!lua name=routelib
+        redis.register_function{
+          function_name='routefunc',
+          callback=function(keys, args) return args[1] end,
+          flags={'no-writes'}
+        }
+      LUA
+
+      r.function_load(code, replace: true, route: Valkey::Route.all_primaries)
+      wait_for_library_on_all_nodes("routelib")
+      yield "routefunc"
+    ensure
+      r.function_delete("routelib", route: Valkey::Route.all_primaries)
+    end
+  end
+
+  # Replicas receive the library asynchronously.
+  def wait_for_library_on_all_nodes(library_name)
+    timeout_seconds = 5
+    poll_interval_seconds = 0.05
+    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + timeout_seconds
+
+    until r.function_list(library_name: library_name, route: Valkey::Route.all_nodes).values.all?(&:any?)
+      flunk "#{library_name} did not reach all nodes" if Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
+      sleep poll_interval_seconds
+    end
+  end
 
   def r
     @r ||= _new_client

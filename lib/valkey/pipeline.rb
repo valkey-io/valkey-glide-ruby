@@ -152,6 +152,14 @@ class Valkey
       super
     end
 
+    def fcall_route(function, arguments: [])
+      super
+    end
+
+    def fcall_ro_route(function, arguments: [])
+      super
+    end
+
     # connection_commands
     def ping(message = nil)
       super
