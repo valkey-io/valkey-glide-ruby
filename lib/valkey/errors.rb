@@ -32,6 +32,9 @@ class Valkey
 
   class ConnectionError < BaseConnectionError; end
 
+  # Raised when GLIDE Core reports that the client is closed for good.
+  class ClosedError < ConnectionError; end
+
   class TimeoutError < BaseConnectionError; end
 
   # Raised when the connection was inherited by a child process.

@@ -6,5 +6,6 @@ class Valkey
     EXECABORT = 1
     TIMEOUT = 2
     DISCONNECT = 3
+    CLOSING = 5
   end
 end
