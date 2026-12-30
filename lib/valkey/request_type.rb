@@ -443,5 +443,8 @@ class Valkey
     FT_INFO = 2111
     FT_PROFILE = 2112 # deprecated: not implemented by valkey-search
     FT_SEARCH = 2113
+    FT_HYBRID = 2114
+    FT_CURSOR_READ = 2115
+    FT_CURSOR_DEL = 2116
   end
 end

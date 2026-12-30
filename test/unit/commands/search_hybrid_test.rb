@@ -156,13 +156,14 @@ class HybridArgvParityTest < Minitest::Test
   class FakeClient
     include Valkey::Commands::VectorSearchCommands
 
-    attr_reader :captured
+    attr_reader :captured, :captured_type
 
     def initialize(cluster_mode: false)
       @cluster_mode = cluster_mode
     end
 
-    def send_command(_command_type, command_args = [], route: nil)
+    def send_command(command_type, command_args = [], route: nil)
+      @captured_type = command_type
       @captured = command_args
       @route = route
       ["OK"]
@@ -177,7 +178,7 @@ class HybridArgvParityTest < Minitest::Test
       Valkey::Search::HybridVsimArm.new("vec", "$myvec", k: 10)
     )
     assert_equal(
-      ["FT.HYBRID", "idx", "SEARCH", "hello world", "VSIM", "@vec", "$myvec", "KNN", 2, "K", 10],
+      ["idx", "SEARCH", "hello world", "VSIM", "@vec", "$myvec", "KNN", 2, "K", 10],
       client.captured
     )
   end
@@ -196,7 +197,7 @@ class HybridArgvParityTest < Minitest::Test
     )
     assert_equal(
       [
-        "FT.HYBRID", "idx",
+        "idx",
         "SEARCH", "hello world", "YIELD_SCORE_AS", "ss",
         "VSIM", "@vec", "$qv", "KNN", 2, "K", 10, "YIELD_SCORE_AS", "vs",
         "COMBINE", "RRF", 2, "CONSTANT", 60,
@@ -220,7 +221,7 @@ class HybridArgvParityTest < Minitest::Test
     )
     assert_equal(
       [
-        "FT.HYBRID", "idx",
+        "idx",
         "SEARCH", "hello world",
         "VSIM", "@vec", "$myvec", "KNN", 2, "K", 10,
         "PARAMS", 2, "extra", "value",
@@ -246,6 +247,12 @@ class HybridArgvParityTest < Minitest::Test
       Valkey::Search::HybridOptions.new(with_cursor: Valkey::Search::WithCursor.new(count: 1))
     )
     assert_nil client.instance_variable_get(:@route), "cursor routing is owned by glide-core"
+  end
+
+  def test_ft_hybrid_sends_typed_request_type
+    client = FakeClient.new
+    client.ft_hybrid("idx", search_arm, vsim_arm)
+    assert_equal Valkey::RequestType::FT_HYBRID, client.captured_type
   end
 
   def search_arm = Valkey::Search::HybridSearchArm.new("q")
@@ -306,13 +313,14 @@ class CursorCommandsTest < Minitest::Test
   class FakeClient
     include Valkey::Commands::VectorSearchCommands
 
-    attr_reader :captured, :route
+    attr_reader :captured, :captured_type, :route
 
     def initialize(cluster_mode: false)
       @cluster_mode = cluster_mode
     end
 
-    def send_command(_command_type, command_args = [], route: nil)
+    def send_command(command_type, command_args = [], route: nil)
+      @captured_type = command_type
       @captured = command_args
       @route = route
       ["OK"]
@@ -322,19 +330,27 @@ class CursorCommandsTest < Minitest::Test
   def test_cursor_read_basic
     client = FakeClient.new
     client.ft_cursor_read("idx", 14_058_138_254)
-    assert_equal ["FT.CURSOR", "READ", "idx", "14058138254"], client.captured
+    assert_equal %w[idx 14058138254], client.captured
   end
 
   def test_cursor_read_with_count
     client = FakeClient.new
     client.ft_cursor_read("idx", 42, count: 5)
-    assert_equal ["FT.CURSOR", "READ", "idx", "42", "COUNT", 5], client.captured
+    assert_equal ["idx", "42", "COUNT", 5], client.captured
   end
 
   def test_cursor_del
     client = FakeClient.new
     client.ft_cursor_del("idx", 42)
-    assert_equal ["FT.CURSOR", "DEL", "idx", "42"], client.captured
+    assert_equal %w[idx 42], client.captured
+  end
+
+  def test_cursor_commands_send_typed_request_types
+    client = FakeClient.new
+    client.ft_cursor_read("idx", 42)
+    assert_equal Valkey::RequestType::FT_CURSOR_READ, client.captured_type
+    client.ft_cursor_del("idx", 42)
+    assert_equal Valkey::RequestType::FT_CURSOR_DEL, client.captured_type
   end
 
   def test_cursor_commands_send_no_client_side_route
