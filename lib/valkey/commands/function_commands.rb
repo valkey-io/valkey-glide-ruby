@@ -211,6 +211,28 @@ class Valkey
         send_command(RequestType::FCALL, command_args)
       end
 
+      # Invoke a function without keys on the cluster nodes that the route selects.
+      #
+      # @example Call a function on the primary node of a slot
+      #   valkey.fcall_route("myfunc", arguments: ["arg1"], route: Valkey::Route.slot_id(0))
+      #     # => <function result>
+      # @example Call a function on all primary nodes
+      #   valkey.fcall_route("myfunc", route: Valkey::Route.all_primaries)
+      #     # => {"127.0.0.1:7000" => <function result>, ...}
+      #
+      # @param [String] function - the function name
+      # @param [Array<String>] arguments - the arguments to pass to the function. Do not pass key names.
+      # @param [Valkey::Route, nil] route - cluster routing. Default is a single random node, which can be a
+      #   replica. For a function that writes data, use a route to primary nodes. A multi-node route returns
+      #   a `Hash` of `"host:port" => Object`.
+      #
+      # @return [Object, Hash{String => Object}] the function result
+      #
+      # @see https://valkey.io/commands/fcall/
+      def fcall_route(function, arguments: [], route: nil)
+        send_command(RequestType::FCALL, [function, 0] + arguments, route: route)
+      end
+
       # Invoke a read-only function.
       #
       # @example Call a read-only function
@@ -227,6 +249,27 @@ class Valkey
       def fcall_ro(function, keys: [], arguments: [])
         command_args = [function, keys.size] + keys + arguments
         send_command(RequestType::FCALL_READ_ONLY, command_args)
+      end
+
+      # Invoke a read-only function without keys on the cluster nodes that the route selects.
+      #
+      # @example Call a read-only function on a random node
+      #   valkey.fcall_ro_route("myfunc", arguments: ["arg1"], route: Valkey::Route.random)
+      #     # => <function result>
+      # @example Call a read-only function on all nodes
+      #   valkey.fcall_ro_route("myfunc", route: Valkey::Route.all_nodes)
+      #     # => {"127.0.0.1:7000" => <function result>, ...}
+      #
+      # @param [String] function - the function name
+      # @param [Array<String>] arguments - the arguments to pass to the function. Do not pass key names.
+      # @param [Valkey::Route, nil] route - cluster routing. Default is a single random node.
+      #   A multi-node route returns a `Hash` of `"host:port" => Object`.
+      #
+      # @return [Object, Hash{String => Object}] the function result
+      #
+      # @see https://valkey.io/commands/fcall_ro/
+      def fcall_ro_route(function, arguments: [], route: nil)
+        send_command(RequestType::FCALL_READ_ONLY, [function, 0] + arguments, route: route)
       end
 
       # Control function registry (convenience method).

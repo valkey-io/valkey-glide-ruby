@@ -102,6 +102,23 @@ class TestPipelineUnit < Minitest::Test
     ], pipeline.commands
   end
 
+  def test_fcall_route_commands_reject_route
+    pipeline = Valkey::Pipeline.new
+
+    %i[fcall_route fcall_ro_route].each do |name|
+      assert_raises(ArgumentError) { pipeline.public_send(name, "myfunc", route: Valkey::Route.random) }
+    end
+    assert_empty pipeline.commands
+
+    pipeline.fcall_route("myfunc", arguments: ["arg1"])
+    pipeline.fcall_ro_route("myfunc", arguments: ["arg1"])
+
+    assert_equal [
+      [Valkey::RequestType::FCALL, ["myfunc", 0, "arg1"], nil],
+      [Valkey::RequestType::FCALL_READ_ONLY, ["myfunc", 0, "arg1"], nil]
+    ], pipeline.commands
+  end
+
   def test_get_subscriptions_is_not_batchable
     pipeline = Valkey::Pipeline.new
 
